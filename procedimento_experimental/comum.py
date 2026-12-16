@@ -349,17 +349,56 @@ def _ficheiro(pasta, base):
     return None
 
 
+def altura_pela_referencia(tr_ref, p, M, grau=3):
+    """Sem pente: a altura no tanque sai da posição VERTICAL do traço de referência.
+    Com a água homogénea, o ponto da folha que entra no tanque à altura h chega ao ecrã à altura M·h
+    (M = 1 com a folha paralela), seja qual for a inclinação ou a curvatura do traço. Ajusta-se um
+    polinómio linha_ref(x) (para o ruído não baralhar a ordem dos pontos) e
+        y(x) = (linha_ref(x_dir) − linha_ref(x)) / (p·M)     [mm, a subir; 0 na ponta mais baixa]
+    Devolve a função y(x), o ângulo médio do traço e o polinómio."""
+    ok = tr_ref['valido'] & np.isfinite(tr_ref['linha'])
+    x, li = tr_ref['x'][ok], tr_ref['linha'][ok]
+    if len(x) < 20:
+        raise SystemExit('A referência quase não tem traço: não dá para calibrar a altura.')
+    c = np.polyfit(x, li, grau)
+    xx = np.linspace(x.min(), x.max(), 400)
+    d = np.polyval(np.polyder(c), xx)
+    if np.any(d == 0) or np.any(np.sign(d) != np.sign(d[0])):
+        raise SystemExit('O traço de referência não é monótono (tem partes horizontais ou volta para trás): '
+                         'não dá para usar a sua altura como escala. Usar o pente.')
+    base = np.polyval(c, xx).max()                      # ponta mais baixa do traço (linha maior)
+
+    def y_de_x(xv):
+        return (base - np.polyval(c, np.asarray(xv, float))) / (p * M)
+
+    s, _ = np.polyfit(x, li, 1)
+    return y_de_x, float(np.degrees(np.arctan(abs(s)))), c
+
+
+def z_efetivo(reg, Z, L, n_meio):
+    """Z_ef = distância 'ótica' do meio do tanque ao ecrã, para δ = Z_ef·L·|dn/dy|.
+    Com Z medido da parede de SAÍDA (omissão): Z_ef = Z + L/(2n). Com Z medido do CENTRO do tanque
+    (z_referido = centro): a metade de dentro conta como L/(2n), e Z_ef = Z − L/2 + L/(2n)."""
+    if reg.get('z_referido', 'saida').strip().lower().startswith('centro'):
+        return Z - L / 2 + L / (2 * n_meio)
+    return Z + L / (2 * n_meio)
+
+
 def calibrar(img_ref, img_pente, reg, reduzir=1):
-    """Calibração a partir das duas fotos (arrays) e do registo da montagem."""
+    """Calibração a partir das fotos (arrays) e do registo da montagem.
+    img_pente = None: sem pente, a altura no tanque sai do traço de referência (ver
+    altura_pela_referencia); precisa de 'ampliacao' (M, por omissão 1) no registo."""
     rec = None
     if reg.get('recorte'):
         rec = [float(v) / reduzir for v in re.split(r'[;\s]+', reg['recorte'].strip()) if v]
     tr_ref = extrair_traco(img_ref, rec)
-    tr_pen = extrair_traco(img_pente, rec)
-    pente = sombras_pente(tr_pen)
-    if pente is None:
-        raise SystemExit('Não encontrei as sombras do pente (precisa de ≥ 3). Ver a figura da calibração '
-                         'e o LEIA-ME (pente encostado à parede de entrada, sombras nítidas).')
+    tr_pen, pente = None, None
+    if img_pente is not None:
+        tr_pen = extrair_traco(img_pente, rec)
+        pente = sombras_pente(tr_pen)
+        if pente is None:
+            raise SystemExit('Não encontrei as sombras do pente (precisa de ≥ 3). Ver a figura da calibração '
+                             'e o LEIA-ME (pente encostado à parede de entrada, sombras nítidas).')
     if num(reg, 'px_por_mm_ecra') is not None:
         p = num(reg, 'px_por_mm_ecra') / reduzir
         u_p = num(reg, 'u_px_por_mm_ecra', 0.01 * p * reduzir) / reduzir
@@ -374,12 +413,22 @@ def calibrar(img_ref, img_pente, reg, reduzir=1):
     if Z is None or L is None:
         raise SystemExit('Faltam Z_mm e L_mm no registo da montagem.')
     n_meio = num(reg, 'n_meio', 1.333)
-    return dict(m=abs(pente['m']), u_m=pente['u_m'], x0=pente['x0'], pente=pente,
-                p=p, u_p=u_p, grelha=grelha,
-                ref_linha=tr_ref['linha'], ref_valido=tr_ref['valido'], tr_ref=tr_ref, tr_pente=tr_pen,
-                recorte=rec, reduzir=reduzir, forma=img_ref.shape[:2],
-                Z=Z, u_Z=num(reg, 'u_z_mm', 3.0), L=L, u_L=num(reg, 'u_l_mm', 0.05), n_meio=n_meio,
-                Z_ef=Z + L / (2 * n_meio))
+    cal = dict(pente=pente, p=p, u_p=u_p, grelha=grelha,
+               ref_linha=tr_ref['linha'], ref_valido=tr_ref['valido'], tr_ref=tr_ref, tr_pente=tr_pen,
+               recorte=rec, reduzir=reduzir, forma=img_ref.shape[:2],
+               Z=Z, u_Z=num(reg, 'u_z_mm', 3.0), L=L, u_L=num(reg, 'u_l_mm', 0.05), n_meio=n_meio,
+               Z_ef=z_efetivo(reg, Z, L, n_meio), y_de_x=None, angulo=None)
+    if pente is not None:
+        cal.update(m=abs(pente['m']), u_m=pente['u_m'], x0=pente['x0'])
+    else:
+        M = num(reg, 'ampliacao', 1.0)
+        u_M = num(reg, 'u_ampliacao', 0.05)
+        y_de_x, ang, _ = altura_pela_referencia(tr_ref, p, M)
+        # 'm' passa a ser px do ecrã por mm de altura no tanque (na vertical): m = p·M.
+        # A incerteza relativa de m conta a dobrar em κ, como a do pente.
+        cal.update(m=p * M, u_m=p * M * math.hypot(u_p / p, u_M / M), x0=0.0, M=M, u_M=u_M,
+                   y_de_x=y_de_x, angulo=ang)
+    return cal
 
 
 _CACHE_CAL = {}
@@ -393,32 +442,45 @@ def carregar_calibracao(nome, max_lado=2000):
     if not os.path.isdir(pasta):
         raise SystemExit(f'Não existe a pasta de calibração {pasta}')
     f_ref, f_pen = _ficheiro(pasta, 'referencia'), _ficheiro(pasta, 'pente')
-    if not f_ref or not f_pen:
-        raise SystemExit(f'{pasta}: faltam as fotos referencia.jpg e/ou pente.jpg')
+    if not f_ref:
+        raise SystemExit(f'{pasta}: falta a foto referencia.jpg (ou .png)')
+    reg = ler_registo(os.path.join(pasta, 'registo.txt'))
+    if not f_pen:
+        print(f'   ({nome}: sem pente.jpg; a altura no tanque sai do traço de referência, '
+              f"com M = {num(reg, 'ampliacao', 1.0)})")
     red = fator_reducao(f_ref, max_lado)
-    cal = calibrar(ler_imagem(f_ref, red), ler_imagem(f_pen, red),
-                   ler_registo(os.path.join(pasta, 'registo.txt')), red)
+    cal = calibrar(ler_imagem(f_ref, red), ler_imagem(f_pen, red) if f_pen else None, reg, red)
     cal['nome'] = nome
     _CACHE_CAL[nome] = cal
     return cal
 
 
 def resumo_calibracao(cal):
-    linhas = [f"pente: m = {cal['m']:.3f} ± {cal['u_m']:.3f} px/mm (tanque), {cal['pente']['n']} sombras, "
-              f"resíduo {cal['pente']['residuo_mm']:.2f} mm",
+    if cal['pente'] is not None:
+        alt = (f"pente: m = {cal['m']:.3f} ± {cal['u_m']:.3f} px/mm (tanque), {cal['pente']['n']} sombras, "
+               f"resíduo {cal['pente']['residuo_mm']:.2f} mm")
+    else:
+        alt = (f"sem pente: altura pelo traço de referência, M = {cal['M']:.2f} ± {cal['u_M']:.2f} "
+               f"(do registo); traço a {cal['angulo']:.1f}° em média")
+    linhas = [alt,
               f"ecrã:  p = {cal['p']:.3f} ± {cal['u_p']:.3f} px/mm (papel)"
               + ('' if cal['grelha'] else '  [do registo]'),
               f"ampliação da folha M = m/p = {cal['m'] / cal['p']:.3f}  (≈ 1 com a folha paralela)",
               f"Z = {cal['Z']:.0f} ± {cal['u_Z']:.0f} mm, L = {cal['L']:.2f} ± {cal['u_L']:.2f} mm, "
-              f"Z_ef = Z + L/2n = {cal['Z_ef']:.1f} mm"]
+              f"Z_ef = {cal['Z_ef']:.1f} mm"]
     av = []
     M = cal['m'] / cal['p']
-    if not 0.5 < M < 2:
+    if cal['pente'] is not None and not 0.5 < M < 2:
         av.append('AVISO: M longe de 1. Ou a folha diverge muito, ou a grelha apanhou as linhas de 5/10 mm '
                   '(ver figura; pode-se pôr px_por_mm_ecra no registo).')
+    g = cal['grelha']
+    if g and (cal['u_p'] / cal['p'] > 0.03 or
+              (g['linhas'] and g['colunas'] and abs(g['linhas']['P'] - g['colunas']['P']) > 0.05 * cal['p'])):
+        av.append('AVISO: a grelha do papel não é fiável (linhas e colunas dão escalas diferentes). Medir à mão '
+                  'quantos px tem 5 cm de papel na referência, junto ao traço, e pôr px_por_mm_ecra no registo.')
     if cal['tr_ref']['frac_saturado'] > 0.3:
         av.append('AVISO: o traço está sobre-exposto (branco no centro). Baixar a exposição do telemóvel.')
-    if cal['pente']['quad'] is not None and abs(cal['pente']['quad']) * (30 ** 2) > 0.5 * cal['m']:
+    if cal['pente'] is not None and cal['pente']['quad'] is not None and abs(cal['pente']['quad']) * (30 ** 2) > 0.5 * cal['m']:
         av.append('AVISO: as sombras do pente não estão igualmente espaçadas (folha a divergir?).')
     return linhas + av
 
@@ -433,7 +495,10 @@ def perfil_bossa(img, cal):
     tr = extrair_traco(img, cal['recorte'])
     d_px = tr['linha'] - cal['ref_linha']
     ok = tr['valido'] & cal['ref_valido'] & np.isfinite(d_px)
-    y = (tr['x'][ok] - cal['x0']) / cal['m']
+    if cal.get('y_de_x') is not None:
+        y = cal['y_de_x'](tr['x'][ok])
+    else:
+        y = (tr['x'][ok] - cal['x0']) / cal['m']
     d = d_px[ok] / cal['p']
     return y, d, tr
 

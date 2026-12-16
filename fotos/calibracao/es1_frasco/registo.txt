@@ -1,0 +1,24 @@
+# Montagem do frasco (aula de 9/12/2026): laser -> vareta de vidro -> lente +250 mm -> frasco -> ecrã.
+# Fotos nesta pasta:
+#   referencia.png   frame do VÍDEO com a água já misturada (homogénea), no fim do ensaio.
+#                    Tem de ser do mesmo vídeo (mesmo tamanho em píxeis e enquadramento) dos frames do ensaio.
+#   pente.png        (opcional) o mesmo, com o pente LEGO encostado à parede de entrada do frasco.
+#                    Sem ele, a altura no frasco sai da subida do traço de referência, com a ampliação M abaixo.
+
+Z_mm = 1000        # do CENTRO do frasco ao ecrã
+z_referido = centro
+u_Z_mm = 5
+L_mm = 97          # largura interior do frasco na zona do feixe
+u_L_mm = 1
+
+# Ampliação da folha (altura no ecrã / altura no frasco). Com a lente de +250 a 25 cm da vareta a folha
+# é ~paralela e M ≈ 1. Para medir: M = altura (vertical) do traço no ecrã / altura do traço num cartão
+# encostado à saída do frasco. A incerteza de M conta a dobrar em κ.
+ampliacao = 1.0
+u_ampliacao = 0.05
+
+# px_por_mm_ecra =   # só se a grelha do papel não for encontrada sozinha (ver a figura da calibração)
+# recorte = x0; x1; y0; y1
+
+notas = Sem pente nesta sessão. O traço de referência é curvo (aberrações da vareta/lente/vidro) e
+        está a ~30° em vez de 45°; não faz mal, porque a altura vem da posição vertical do traço.

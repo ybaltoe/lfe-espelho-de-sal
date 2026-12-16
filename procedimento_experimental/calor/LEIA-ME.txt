@@ -50,3 +50,29 @@ INCERTEZAS (ver também ../resultados_finais/)
 O QUE ESPERAR (previsões, Z = 2 m, L = 5 cm)
   σ ≈ 4 mm a 1 min, 9 mm a 5 min, 13 mm a 10 min; δ máx ≈ 38, 17 e 12 mm.
   κ ≈ 1,4–1,5 × 10⁻⁷ m²/s.
+
+FRAMES DE VÍDEO (montagem do frasco, aula de 9/12: es1_frasco, ensaio es1_e1)
+  1. No vídeo, anotar o instante (mm:ss) em que se tirou a esferovite: é o t0_video do registo.txt.
+  2. Tirar screenshots (frames, em tamanho real, sem cortar) a t = 1, 2, 3, 5, 7, 10, 15, 20, 25 min
+     depois do t0 e pô-los em fotos/calor/es1_e1/. Nomes livres.
+  3. No tempos.csv, uma linha por frame:  ficheiro;instante no vídeo  (ex.: frame_05.png;07:10).
+     O código subtrai o t0_video. Também aceita segundos.
+  4. Referência: um frame do FIM do mesmo vídeo, com a água já misturada, guardado como
+     fotos/calibracao/es1_frasco/referencia.png. As fotos do iPhone (3520 × 1980) não servem de
+     referência para frames de vídeo (outro tamanho e enquadramento).
+  5. Escala do ecrã: medir no frame de referência quantos px tem 5 cm de papel junto ao traço e pôr
+     px_por_mm_ecra = (px / 50) no registo da calibração. A deteção automática da grelha falhou nas
+     fotos de 9/12 (linhas e colunas davam escalas diferentes).
+  6. python calibracao/calibrar.py --montagem es1_frasco  (ver a figura) e depois
+     python calor/analisar_calor.py --ensaio es1_e1
+  Sem pente, a altura no frasco sai da posição vertical do traço de referência, dividida por p·M
+  (M = ampliação da folha, ~1 com a folha paralela; ver o registo da calibração). Por isso não faz mal o
+  traço estar a ~30° e ser curvo. A incerteza de M (5 % por omissão) conta a dobrar em κ: medir M ou
+  usar o pente LEGO na próxima sessão.
+  Z medido do centro do frasco: z_referido = centro no registo (Z_ef = Z − L/2 + L/2n).
+  Fotos repetidas com outra extensão (IMG_1.jpeg e IMG_1.JPG) contam uma vez só.
+
+PREVISÃO PARA O FRASCO (Z = 1 m, L = 9,7 cm, 18 °C / 53 °C, Δn ≈ 4,6 × 10⁻³ pela tabela)
+  σ ≈ 4 mm a 1 min, 9 mm a 5 min, 13 mm a 10 min, 21 mm a 25 min.
+  δ máx ≈ 42, 19, 13 e 8 mm (sem perdas; com T_fim = 30 °C houve perdas, a bossa real será menor). A partir de ~15 min a bossa fica mais larga do que o traço no ecrã e o
+  código põe esses frames de parte ("bossa cortada"): os primeiros minutos são os que contam.

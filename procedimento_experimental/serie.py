@@ -37,6 +37,21 @@ def _hora(texto, data):
     return dt.datetime.combine(data, dt.time(int(m[1]), int(m[2]), int(m[3] or 0)))
 
 
+def _segundos(texto):
+    """'95', '95,5', '1:35' ou '0:01:35' -> segundos; None se não for um tempo."""
+    texto = texto.strip().replace(',', '.')
+    try:
+        partes = [float(v) for v in texto.split(':')]
+    except ValueError:
+        return None
+    if not 1 <= len(partes) <= 3:
+        return None
+    s = 0.0
+    for v in partes:
+        s = 60 * s + v
+    return s
+
+
 def fontes_ensaio(pasta):
     """Lista de fotos (ou perfis do plano B) de um ensaio, com o tempo em s desde t0."""
     reg = C.ler_registo(os.path.join(pasta, 'registo.txt'))
@@ -60,14 +75,32 @@ def fontes_ensaio(pasta):
 
     imgs = sorted(f for f in os.listdir(pasta) if C.e_imagem(f)
                   and not f.lower().startswith(('referencia', 'pente')))
+    # a mesma foto com duas extensões (IMG_1.jpeg e IMG_1.JPG): conta uma vez só
+    vistos = {}
+    for f in list(imgs):
+        base = os.path.splitext(f)[0].lower()
+        if base in vistos:
+            fora.append((f, f'repetida ({vistos[base]})'))
+            imgs.remove(f)
+        else:
+            vistos[base] = f
     tempos = {}
     f_tempos = os.path.join(pasta, 'tempos.csv')
     if os.path.exists(f_tempos):
+        # frames de vídeo: o tempo pode vir em s ou como instante do vídeo (mm:ss ou h:mm:ss);
+        # t0_video no registo (instante do vídeo em que se tirou o flutuador) é subtraído a todos
+        t0v_txt = reg.get('t0_video', '').strip()
+        t0v = _segundos(t0v_txt) if t0v_txt else 0.0
+        if t0v is None:
+            raise SystemExit(f'{pasta}/registo.txt: t0_video = "{t0v_txt}" não é um tempo (mm:ss ou s).')
         with open(f_tempos, encoding='utf-8-sig') as f:
             for linha in f:
-                partes = [s.strip() for s in re.split(r'[;,\t]', linha) if s.strip()]
+                partes = [s.strip() for s in re.split(r'[;\t]', linha) if s.strip()]
                 if len(partes) >= 2 and C.e_imagem(partes[0]):
-                    tempos[partes[0].lower()] = float(partes[1].replace(',', '.'))
+                    t = _segundos(partes[1])
+                    if t is None:
+                        raise SystemExit(f'{f_tempos}: "{partes[1]}" não é um tempo (mm:ss ou s).')
+                    tempos[partes[0].lower()] = t - t0v
     horas = {}
     if not tempos:
         for f in imgs:

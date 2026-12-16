@@ -1,0 +1,11 @@
+# Ensaio 1 do calor, 9/12/2026 (frasco ~10 × 10 cm, Z ≈ 1 m)
+# Nesta pasta: os frames do vídeo (screenshots, .png ou .jpg) e o tempos.csv.
+
+calibracao = es1_frasco
+t0_video =                 # instante do VÍDEO (mm:ss) em que se tirou a esferovite (= t0)
+T_cima = 53.0              # °C, água quente, no início
+T_baixo = 18.0             # °C, água fria, no início
+T_fim = 30.0               # °C, tudo misturado no fim (só para o relatório: perdas de calor)
+
+excluir =
+notas = Água quente: termo a 83 °C misturada com água da torneira.

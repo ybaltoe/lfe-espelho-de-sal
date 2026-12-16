@@ -34,6 +34,54 @@ def figura(cal, img_ref, nome_fig):
     a.legend(fontsize=8, loc='lower left')
     a.axis('off')
 
+    if cal['pente'] is None:
+        _figura_sem_pente(cal, ax)
+    else:
+        _figura_pente(cal, ax)
+
+    a = ax[1, 1]
+    g = cal['grelha']
+    if g:
+        for r, c, nome in ((g['linhas'], AZUL, 'linhas horizontais'), (g['colunas'], VERDE, 'linhas verticais')):
+            if r is None:
+                continue
+            n = min(len(r['ac']), int(12 * r['P']) + 5)
+            a.plot(np.arange(n), r['ac'][:n], color=c, lw=0.8, label=f"{nome}: {r['P']:.3f} px/mm")
+            a.plot(r['lags'][:12], np.interp(r['lags'][:12], np.arange(len(r['ac'])), r['ac']), 'o', ms=3, color=c)
+        a.set_xlabel('desfasamento (px)')
+        a.set_ylabel('autocorrelação')
+        a.set_title(f"(d) grelha do papel: p = {cal['p']:.3f} ± {cal['u_p']:.3f} px/mm\n"
+                    'os pontos têm de cair nos picos 1, 2, 3, … (1 mm cada)', fontsize=10)
+        a.legend(fontsize=8)
+    else:
+        a.text(0.5, 0.5, f"p = {cal['p']:.3f} px/mm (do registo)", ha='center', transform=a.transAxes)
+        a.axis('off')
+    fig.suptitle(f"Calibração da montagem {cal['nome']}  ·  M = m/p = {cal['m'] / cal['p']:.3f}")
+    fig.tight_layout()
+    C.virgulas(fig)
+    fig.savefig(nome_fig, dpi=130)
+    print(f'   Figura: {os.path.basename(nome_fig)}')
+
+
+def _figura_sem_pente(cal, ax):
+    tr = cal['tr_ref']
+    ok = tr['valido'] & np.isfinite(tr['linha'])
+    x = tr['x'][ok]
+    a = ax[0, 1]
+    a.plot(x, tr['linha'][ok], '.', ms=1.5, color=LARANJA, label='traço de referência')
+    a.invert_yaxis()
+    a.set_xlabel('x (px)')
+    a.set_ylabel('linha (px, para baixo)')
+    a.set_title(f"(b) sem pente: traço de referência, {cal['angulo']:.1f}° em média")
+    a.legend(fontsize=8)
+    a = ax[1, 0]
+    a.plot(x, cal['y_de_x'](x), color=AZUL)
+    a.set_xlabel('x (px)')
+    a.set_ylabel('altura no tanque y (mm)')
+    a.set_title(f"(c) altura = subida do traço / (p·M),  M = {cal['M']:.2f} ± {cal['u_M']:.2f}")
+
+
+def _figura_pente(cal, ax):
     a = ax[0, 1]
     tp = cal['tr_pente']
     a.plot(tp['x'], tp['pico'], color=LARANJA, lw=0.8, label='intensidade do traço (pente)')
@@ -59,29 +107,6 @@ def figura(cal, img_ref, nome_fig):
     ins.plot(y, (pe['centros'] - pe['x0'] - cal['m'] * y) / cal['m'], 'o', ms=3, color=AZUL)
     ins.set_title('resíduos (mm)', fontsize=7)
     ins.tick_params(labelsize=6)
-
-    a = ax[1, 1]
-    g = cal['grelha']
-    if g:
-        for r, c, nome in ((g['linhas'], AZUL, 'linhas horizontais'), (g['colunas'], VERDE, 'linhas verticais')):
-            if r is None:
-                continue
-            n = min(len(r['ac']), int(12 * r['P']) + 5)
-            a.plot(np.arange(n), r['ac'][:n], color=c, lw=0.8, label=f"{nome}: {r['P']:.3f} px/mm")
-            a.plot(r['lags'][:12], np.interp(r['lags'][:12], np.arange(len(r['ac'])), r['ac']), 'o', ms=3, color=c)
-        a.set_xlabel('desfasamento (px)')
-        a.set_ylabel('autocorrelação')
-        a.set_title(f"(d) grelha do papel: p = {cal['p']:.3f} ± {cal['u_p']:.3f} px/mm\n"
-                    'os pontos têm de cair nos picos 1, 2, 3, … (1 mm cada)', fontsize=10)
-        a.legend(fontsize=8)
-    else:
-        a.text(0.5, 0.5, f"p = {cal['p']:.3f} px/mm (do registo)", ha='center', transform=a.transAxes)
-        a.axis('off')
-    fig.suptitle(f"Calibração da montagem {cal['nome']}  ·  M = m/p = {cal['m'] / cal['p']:.3f}")
-    fig.tight_layout()
-    C.virgulas(fig)
-    fig.savefig(nome_fig, dpi=130)
-    print(f'   Figura: {os.path.basename(nome_fig)}')
 
 
 def main():
