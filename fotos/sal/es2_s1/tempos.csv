@@ -1,0 +1,4 @@
+# Um frame por linha: ficheiro;instante no vídeo (mm:ss). O t0_video do registo é subtraído.
+# Exemplo (apagar o # quando houver frames):
+# frame_01.png;02:10
+# frame_02.png;03:10

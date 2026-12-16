@@ -1,0 +1,12 @@
+# Prisma de água salgada (experiência C, 16/12). Uma linha por solução.
+# m_sal_g e m_agua_g exatamente como a balança mostra (a concentração real calcula-se daqui).
+# x = distância (mm) de cada marca à marca "0-1", no papel; passagens 1 (a subir), 2 (a descer), 3 (a subir).
+# T_C = temperatura da solução. Células vazias = não medido.
+c_nominal;m_sal_g;m_agua_g;x1_mm;x2_mm;x3_mm;T_C
+0;0;50.00;0;;;
+2;1.00;49.00;;;;
+4;2.00;48.00;;;;
+5;5.00;95.00;;;;
+6;3.00;47.00;;;;
+8;4.00;46.00;;;;
+10;5.00;45.00;;;;

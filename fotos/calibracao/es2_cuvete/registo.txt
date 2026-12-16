@@ -1,0 +1,17 @@
+# Montagem da experiência B (sal, 16/12): a mesma ótica do calor com a cuvete de 1 cm no lugar do frasco.
+# Fotos nesta pasta:
+#   referencia.png   frame do VÍDEO da referência (cuvete misturada no fim, 30 s de vídeo)
+#   pente.png        (opcional) com o pente LEGO encostado à face de entrada
+
+Z_mm =             # do CENTRO da cuvete ao ecrã (fita métrica, medir 2 vezes)
+z_referido = centro
+u_Z_mm = 2
+L_mm = 10.0        # largura interior da cuvete (confirmar na caixa)
+u_L_mm = 0.1
+
+ampliacao = 1.0    # M = altura do traço no ecrã / à saída da cuvete (~1 com a folha paralela)
+u_ampliacao = 0.05
+
+# px_por_mm_ecra =   # se a grelha não for encontrada sozinha (5 cm de papel no frame, em px, / 50)
+
+notas =            # Δx e Δy da linha a 45° (passo 1)

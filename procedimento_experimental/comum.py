@@ -35,8 +35,8 @@ ESPIGA_MM = 8.0
 PASSO_PENTE_MM = 2 * PLACA_MM     # uma sombra a cada duas placas (1×4 que sobressai, 1×2 recuada)
 
 # ---------- Valores de tabela (APROXIMADOS: confirmar na bibliografia antes do relatório) ----------
-# Índice da água a 589 nm (tabelas usuais). A 633 nm (He-Ne) é ~0,0019 menor, mas as diferenças entre
-# temperaturas, que são o que conta aqui, quase não mudam.
+# Índice da água a 589 nm (tabelas usuais). A 633 nm (He-Ne) é ~0,0013 menor (1,3317 a 20 °C), mas as
+# diferenças entre temperaturas, que são o que conta aqui, quase não mudam.
 _T_N = np.array([10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60], float)
 _N_AGUA = np.array([1.33369, 1.33339, 1.33299, 1.33250, 1.33194, 1.33131,
                     1.33061, 1.32985, 1.32904, 1.32817, 1.32725])
@@ -48,7 +48,7 @@ _T_ETA = np.array([10, 15, 20, 25, 30, 35, 40], float)
 _ETA = np.array([1.306, 1.138, 1.002, 0.890, 0.797, 0.719, 0.653])
 D_SAL_25 = 1.48e-9        # NaCl em água a 25 °C, ~1 mol/L (m²/s)
 DN_DW_SAL = 1.76e-3       # aumento do índice por cada 1 % (massa) de NaCl
-N_AGUA_633_DESVIO = -0.0019
+N_AGUA_633_DESVIO = -0.0013
 
 
 def n_agua(T):

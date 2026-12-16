@@ -3,8 +3,9 @@
 Junta o que os outros scripts guardaram:
   ../calor/resultados_calor.json                  κ e Δn do calor (área)
   ../sal/resultados_sal.json                      D e Δn do sal (área)
-  ../espelho_de_sal/resultados_espelho_de_sal.json    Δn do sal (espelho)
-  ../espelho_de_sal/resultados_espelho_calor.json     Δn do calor (espelho, opcional)
+  ../prisma/resultados_prisma.json                dn/dc e Δn(5 %) do prisma de água salgada
+  ../espelho_de_sal/resultados_espelho_*.json     Δn pelo espelho (substituído pelo prisma a 16/12;
+                                                  só entra na tabela se existir)
 e escreve a tabela no terminal, em tabela_resultados.md e em tabela_resultados.tex.
 
 Uso:  python tabela_final.py
@@ -43,6 +44,7 @@ def fmt(v, u, exp=None):
 def main():
     calor, sal = ler('calor/resultados_calor.json'), ler('sal/resultados_sal.json')
     esp, espc = ler('espelho_de_sal/resultados_espelho_de_sal.json'), ler('espelho_de_sal/resultados_espelho_calor.json')
+    pri = ler('prisma/resultados_prisma.json')
 
     linhas = []   # grandeza, método, valor, referência, z
 
@@ -55,6 +57,8 @@ def main():
 
     junta('κ (calor)', 'largura da bossa', calor and calor['D'], calor and calor['u_D'], calor and calor['D_ref'], -7)
     junta('D (sal)', 'largura da bossa', sal and sal['D'], sal and sal['u_D'], sal and sal['D_ref'], -9)
+    junta('D (sal)', '1/δ² com Δn do prisma', sal and sal.get('D_metodo2'), sal and sal.get('u_D_metodo2'),
+          sal and sal['D_ref'], -9)
     if calor and sal:
         r = calor['D'] / sal['D']
         ur = r * math.hypot(calor['u_D'] / calor['D'], sal['u_D'] / sal['D'])
@@ -64,8 +68,14 @@ def main():
     junta('Δn (calor)', 'área da bossa', calor and calor['Dn'], calor and calor['u_Dn'], calor and calor['Dn_ref'])
     if espc:
         junta('Δn (calor)', 'espelho', espc['Dn'], espc['u_Dn'], espc['Dn_ref'])
-    junta('Δn (sal)', 'área da bossa', sal and sal['Dn'], sal and sal['u_Dn'], sal and sal['Dn_ref'])
-    junta('Δn (sal)', 'espelho de sal', esp and esp['Dn'], esp and esp['u_Dn'], esp and esp['Dn_ref'])
+    junta('dn/dc (sal)', 'prisma, desvio mínimo', pri and pri['dn_dc'], pri and pri['u_dn_dc'],
+          pri and pri['dn_dc_ref'], -3)
+    junta('Δn (sal, 5 %)', 'prisma, desvio mínimo', pri and pri['Dn5'], pri and pri['u_Dn5'],
+          C.DN_DW_SAL * pri['c5'] if pri else C.DN_DW_SAL * 5)
+    junta('Δn (sal)', 'área da bossa', sal and sal['Dn'], sal and sal['u_Dn'], sal and sal['Dn_ref'],
+          ref_txt=None if not (sal and sal.get('u_Dn_ref')) else f"{sal['Dn_ref']:.5f} (prisma)")
+    if esp:
+        junta('Δn (sal)', 'espelho de sal', esp['Dn'], esp['u_Dn'], esp['Dn_ref'])
 
     cab = ('Grandeza', 'Método', 'Valor medido ± u', 'Referência (aprox.)', 'z')
     larg = [max(len(str(l[i])) for l in linhas + [cab]) for i in range(5)]
@@ -74,6 +84,11 @@ def main():
         print('  '.join(str(c).ljust(w) for c, w in zip(l, larg)))
     print('\nz = (medido − referência)/u. Os valores de referência são aproximados (comum.py): confirmar.')
 
+    if sal and pri:
+        z = C.z_score(sal['Dn'], sal['u_Dn'], pri['Dn5'], pri['u_Dn5'])
+        print(f"\nOs dois Δn do sal concordam? área {sal['Dn']:.5f} ± {sal['u_Dn']:.5f} vs prisma "
+              f"{pri['Dn5']:.5f} ± {pri['u_Dn5']:.5f}  ->  z = {z:+.1f}  "
+              f"({'compatíveis' if abs(z) < 2 else 'NÃO compatíveis: discutir no relatório'})")
     if sal and esp:
         z = C.z_score(sal['Dn'], sal['u_Dn'], esp['Dn'], esp['u_Dn'])
         print(f"\nOs dois Δn do sal concordam? área {sal['Dn']:.5f} ± {sal['u_Dn']:.5f} vs espelho "
@@ -93,6 +108,9 @@ def main():
         print(f"  Δn ({nome}, área): ajuste/ensaios {100 * R['u_Dn_ajuste'] / R['Dn']:.1f} %, Z "
               f"{100 * R['u_Dn_Z'] / R['Dn']:.1f} %, L {100 * R['u_Dn_L'] / R['Dn']:.1f} %, escalas "
               f"{100 * R['u_Dn_escalas'] / R['Dn']:.1f} %  ->  total {100 * R['u_Dn'] / R['Dn']:.1f} %")
+    if pri:
+        print(f"  dn/dc (prisma): total {100 * pri['u_dn_dc'] / pri['dn_dc']:.1f} %  "
+              f"(ajuste, D_água, ângulo do canto e R; ver prisma/analisar_prisma.py)")
     if esp:
         print(f"  Δn (espelho): θ entre ensaios ± {math.degrees(esp['u_A']):.2f}°, rampa ± {math.degrees(esp['u_B']):.2f}°, "
               f"placa/base ± {math.degrees(esp['u_geo']):.3f}°  ->  Δn ± {100 * esp['u_Dn'] / esp['Dn']:.1f} %")

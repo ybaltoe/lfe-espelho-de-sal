@@ -208,11 +208,46 @@ def analisar_ensaio(nome, fontes, cal, reg, tipo, com_reta=False, lim_fino=0.2, 
     uDn_L = Dn * cal['u_L'] / cal['L']
     uDn_esc = Dn * rel_esc
 
+    # Sal, segundo método (aula de 16/12): D pelo declive de 1/A² com o Δn medido no prisma (exp. C):
+    #   1/A² = 4πD·(t + t0)/(Z_ef·L·Δn)²   ->   D = declive·(Z_ef·L·Δn)²/(4π)
+    D2 = None
+    pr = dn_prisma(reg) if tipo == 'sal' else None
+    if pr is not None and rA['a'] > 0:
+        dnp, udnp = pr
+        D2 = rA['a'] * (ZL * dnp) ** 2 / (4 * math.pi) * 1e-6
+        rel = math.sqrt((math.sqrt(rA['cov'][0, 0]) / rA['a']) ** 2 + (2 * udnp / dnp) ** 2 +
+                        (2 * cal['u_Z'] / cal['Z_ef']) ** 2 + (2 * cal['u_L'] / cal['L']) ** 2 +
+                        (2 * cal['u_p'] / cal['p']) ** 2)
+        D2 = dict(D=D2, u=D2 * rel, Dn=dnp, u_Dn=udnp)
+
     return dict(nome=nome, ok=True, pts=pts, n=len(bons), t=t, s=s, us=us, A=A, uA=uA, dn=dn, udn=udn,
                 ajuste=r, ajuste_A=rA, ajuste_dn=rdn,
                 D=D, uD_aj=uD_aj, uD_esc=uD_esc, t0=t0, ut0=ut0, t0_A=t0_A,
                 Dn=Dn, uDn_aj=uDn_aj, uDn_Z=uDn_Z, uDn_L=uDn_L, uDn_esc=uDn_esc,
-                queda_pct_min=queda_pct_min, reg=reg, cal=cal['nome'])
+                queda_pct_min=queda_pct_min, reg=reg, cal=cal['nome'], D2=D2)
+
+
+def resultados_prisma():
+    """O que o prisma (experiência C) guardou, ou None se ainda não correu."""
+    f = os.path.join(C.PASTA_PE, 'prisma', 'resultados_prisma.json')
+    if not os.path.exists(f):
+        return None
+    import json
+    with open(f, encoding='utf-8') as fh:
+        return json.load(fh)
+
+
+def dn_prisma(reg):
+    """Δn entre as camadas do sal medido no prisma: (dn/dc)·c com a concentração deste ensaio
+    (sal_g, agua_g do registo); sem ela, o Δn(5 %) do prisma. None se o prisma ainda não correu."""
+    P = resultados_prisma()
+    if P is None:
+        return None
+    w = C.fracao_sal(reg)
+    if w is None:
+        return P['Dn5'], P['u_Dn5']
+    u_w = C.num(reg, 'u_sal_pct', 0.02)
+    return P['dn_dc'] * w, math.hypot(P['u_dn_dc'] * w, P['dn_dc'] * u_w)
 
 
 def referencias(tipo, reg):
@@ -225,8 +260,12 @@ def referencias(tipo, reg):
                     texto=f'T_cima = {Tc:.1f} °C, T_baixo = {Tb:.1f} °C')
     w = C.fracao_sal(reg)
     T = C.num(reg, 't', C.num(reg, 't_baixo', 22.0))
+    texto = f'T = {T:.1f} °C' + (f', sal a {w:.2f} % (massa)' if w is not None else ', sem sal_g/agua_g')
+    pr = dn_prisma(reg)
+    if pr is not None:            # o Δn de comparação passa a ser o medido no prisma
+        return dict(D=C.D_sal(T), Dn=pr[0], u_Dn_ref=pr[1], texto=texto + ', Δn do prisma')
     return dict(D=C.D_sal(T), Dn=C.DN_DW_SAL * w if w is not None else None,
-                texto=f'T = {T:.1f} °C' + (f', sal a {w:.2f} % (massa)' if w is not None else ', sem sal_g/agua_g'))
+                texto=texto + ', Δn de tabela (o prisma ainda não correu)')
 
 
 # ---------- Escrever ----------
@@ -252,6 +291,13 @@ def imprimir_ensaio(R, tipo):
           f"± {R['uDn_L']:.5f} (L) ± {R['uDn_esc']:.5f} (escalas)")
     print(f"   Δn varia {R['queda_pct_min']:+.2f} %/min" +
           ('  (perdas de calor)' if tipo == 'calor' else '  (no sal devia ser ~0)'))
+    if R.get('D2'):
+        d2 = R['D2']
+        print(f"   {simb} pelo 1/A² com Δn do prisma ({d2['Dn']:.5f} ± {d2['u_Dn']:.5f}) = "
+              f"{d2['D']:.3e} ± {d2['u']:.1e} m²/s  (método independente; tem de concordar com o do σ²: "
+              f"z = {C.z_score(R['D'], math.hypot(R['uD_aj'], R['uD_esc']), d2['D'], d2['u']):+.1f})")
+    elif tipo == 'sal':
+        print('   (sem resultados do prisma: corre prisma/analisar_prisma.py para ter o D pelo 1/A²)')
 
 
 def figura_ensaio(R, tipo, nome_fig, mostrar_t='s'):
@@ -355,6 +401,8 @@ def combinar(ens, tipo, saida_json):
     D_ref = float(np.mean([r['D'] for r in refs]))
     dn_refs = [r['Dn'] for r in refs if r['Dn'] is not None]
     Dn_ref = float(np.mean(dn_refs)) if dn_refs else None
+    u_dn_refs = [r['u_Dn_ref'] for r in refs if r.get('u_Dn_ref')]
+    u_Dn_ref = float(np.mean(u_dn_refs)) if u_dn_refs else 0.0
 
     print(f"\n===== {CONFIG[tipo]['titulo']}: {len(ok)} ensaio(s) =====")
     for R, rf in zip(ok, refs):
@@ -367,15 +415,26 @@ def combinar(ens, tipo, saida_json):
     print(f"Δn = {Dnm:.5f} ± {uDn_tot:.5f}")
     print(f"   ajuste/entre ensaios ± {uA_dn:.5f}; Z ± {uDn_Z:.5f}; L ± {uDn_L:.5f}; escalas ± {uDn_esc:.5f}")
     if Dn_ref is not None:
-        print(f"   tabela ≈ {Dn_ref:.5f}  ->  z = {C.z_score(Dnm, uDn_tot, Dn_ref):+.1f}")
+        fonte = f'prisma {Dn_ref:.5f} ± {u_Dn_ref:.5f}' if u_Dn_ref else f'tabela ≈ {Dn_ref:.5f}'
+        print(f"   {fonte}  ->  z = {C.z_score(Dnm, uDn_tot, Dn_ref, u_Dn_ref):+.1f}")
+    D2m = uD2m = None
+    d2 = [R['D2'] for R in ok if R.get('D2')]
+    if d2:
+        D2m, uD2m = C.media_ponderada([d['D'] for d in d2], [d['u'] for d in d2])
+        if len(d2) > 1:
+            uD2m = max(uD2m, float(np.std([d['D'] for d in d2], ddof=1) / math.sqrt(len(d2))))
+        print(f"{simb} pelo 1/A² (Δn do prisma) = {D2m:.3e} ± {uD2m:.1e} m²/s  ->  z = "
+              f"{C.z_score(D2m, uD2m, D_ref):+.1f} com a tabela, "
+              f"{C.z_score(D2m, uD2m, Dm, uD_tot):+.1f} com o método do σ²")
 
     res = dict(tipo=tipo, n_ensaios=len(ok), D=Dm, u_D=uD_tot, u_D_ajuste=uDm, u_D_entre=u_rep,
                u_D_escala=u_esc, D_ref=D_ref, Dn=Dnm, u_Dn=uDn_tot, u_Dn_ajuste=uA_dn, u_Dn_Z=uDn_Z,
-               u_Dn_L=uDn_L, u_Dn_escalas=uDn_esc, Dn_ref=Dn_ref,
+               u_Dn_L=uDn_L, u_Dn_escalas=uDn_esc, Dn_ref=Dn_ref, u_Dn_ref=u_Dn_ref,
+               D_metodo2=D2m, u_D_metodo2=uD2m,
                ensaios=[dict(nome=R['nome'], calibracao=R['cal'], D=R['D'], u_D=R['uD_aj'], t0=R['t0'],
                              u_t0=R['ut0'], t0_A=R['t0_A'], Dn=R['Dn'], u_Dn=R['uDn_aj'],
                              queda_pct_min=R['queda_pct_min'], chi2nu=R['ajuste']['chi2nu'], n_fotos=R['n'],
-                             T=refs[i]['texto'])
+                             T=refs[i]['texto'], D_metodo2=R['D2'])
                         for i, R in enumerate(ok)])
     if saida_json:
         C.guardar_json(saida_json, res)

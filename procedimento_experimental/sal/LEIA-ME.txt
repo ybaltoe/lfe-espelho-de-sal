@@ -23,6 +23,18 @@ O QUE O CÓDIGO FAZ
   - a referência é D(T) = 1,48e-9 m²/s a 25 °C corrigido com T/η(T) (~2 %/°C), e
     Δn = 1,76e-3 × (% de sal). Valores aproximados: confirmar na bibliografia.
 
+AULA DE 16/12 (cuvete na montagem do frasco, vídeo de 2 h)
+  Calibração em fotos/calibracao/es2_cuvete/ (sem pente, Z do centro da cuvete) e ensaio em
+  fotos/sal/es2_s1/: frames do vídeo a t = 2, 5, 10, …, 120 min, com tempos.csv e t0_video, como no
+  calor (ver ../calor/LEIA-ME.txt, "FRAMES DE VÍDEO").
+  Dois métodos para D:
+    1. σ² = 2D(t + t0)   (largura da bossa; não precisa de Δn)
+    2. 1/A² = 4πD(t + t0)/(Z_ef·L·Δn)²  ->  D = declive·(Z_ef·L·Δn)²/(4π), com o Δn medido no prisma
+       (experiência C, ../prisma/). Só aparece depois de correr analisar_prisma.py.
+  O Δn de comparação da área da bossa também passa a ser o do prisma: (dn/dc) × c do registo.
+  Nos primeiros ~15 min a bossa é mais estreita do que o traço (~3 mm): o σ desses frames é pouco
+  fiável, o A (δ máximo) não.
+
 PLANO B (sem vareta, plano da aula 1)
   Usar o ponto do laser e subir o recipiente na plataforma elevatória de 2 em 2 mm, medindo δ
   no ecrã (papel milimétrico) em cada altura. Só dá para o sal (no calor muda tudo em segundos).

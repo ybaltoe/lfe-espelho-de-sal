@@ -18,7 +18,10 @@ fotos/
       IMG_xxxx.jpg ...       fotos do ecrã de 30 em 30 s
       registo.txt            calibração usada, t0, temperaturas, fotos a excluir
   sal/<ensaio>/              igual, fotos de 5 em 5 min
-  espelho_de_sal/
+  prisma/
+      medicoes.csv           7 concentrações × 3 passagens (x de cada marca), massas e T
+      registo.txt            R, D_água (transferidor), incertezas
+  espelho_de_sal/            (substituído pelo prisma a 16/12)
       ensaios.csv            uma linha por subida/descida da rampa
       registo.txt            sal, temperatura, medidas da rampa
   teste_copo/                fotos do teste no copo (só para o relatório e o vídeo)

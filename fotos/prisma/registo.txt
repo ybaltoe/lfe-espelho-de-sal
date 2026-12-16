@@ -1,0 +1,14 @@
+# Prisma de água salgada (experiência C, aula de 16/12): canto de 90° da cuvete, desvio mínimo.
+
+R_mm =             # do canto da cuvete ao ecrã (fita métrica, medir 2 vezes)
+u_R_mm = 2
+D_agua_graus =     # desvio mínimo com água pura, medido com o transferidor (≈ 51°)
+u_D_agua_graus = 1
+A_graus = 90       # ângulo do canto (o código verifica-o com n da água e o D_agua)
+u_A_graus = 1
+u_x_mm = 1         # leitura de cada marca no papel
+
+# Concentração real da solução de 5 % usada na experiência B (se for outra pesagem; senão usa a linha de 5 %)
+# c_B_pct = 5.00
+
+notas =
