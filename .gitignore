@@ -20,3 +20,5 @@ termometro.jpg
 
 # Figuras dos testes com dados sintéticos
 procedimento_experimental/**/*teste*.png
+fotos/**/*.dng
+fotos/**/*.DNG

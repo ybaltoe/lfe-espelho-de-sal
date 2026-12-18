@@ -8,4 +8,4 @@
 
 **Aula:** 1 (e sempre que se mudar a montagem). Os números entram na evidência de viabilidade.
 
-Detalhes em `LEIA-ME.txt`.
+Detalhes em `README.txt`.

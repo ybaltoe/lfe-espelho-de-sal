@@ -398,7 +398,7 @@ def calibrar(img_ref, img_pente, reg, reduzir=1):
         pente = sombras_pente(tr_pen)
         if pente is None:
             raise SystemExit('Não encontrei as sombras do pente (precisa de ≥ 3). Ver a figura da calibração '
-                             'e o LEIA-ME (pente encostado à parede de entrada, sombras nítidas).')
+                             'e o README.txt (pente encostado à parede de entrada, sombras nítidas).')
     if num(reg, 'px_por_mm_ecra') is not None:
         p = num(reg, 'px_por_mm_ecra') / reduzir
         u_p = num(reg, 'u_px_por_mm_ecra', 0.01 * p * reduzir) / reduzir

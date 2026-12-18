@@ -3,7 +3,7 @@ de 90° da cuvete.
 
 Uso:  python analisar_prisma.py              (lê fotos/prisma/medicoes.csv e registo.txt)
       python analisar_prisma.py --teste      (medições sintéticas com dn/dc conhecido)
-Ver LEIA-ME.txt.
+Ver README.txt.
 
 Física: num prisma de ângulo A em desvio mínimo D,  n = sin((A + D)/2) / sin(A/2).
 Com A = 90°:  n = √2 · sin((90° + D)/2).
@@ -217,7 +217,7 @@ def main():
     else:
         f = os.path.join(args.pasta, 'medicoes.csv')
         if not os.path.exists(f):
-            raise SystemExit(f'Não existe {f} (ver LEIA-ME.txt).')
+            raise SystemExit(f'Não existe {f} (ver README.txt).')
         med = ler_medicoes(f)
         P = analisar(med, C.ler_registo(os.path.join(args.pasta, 'registo.txt')))
         imprimir(P)

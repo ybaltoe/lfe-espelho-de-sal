@@ -107,7 +107,7 @@ def fontes_ensaio(pasta):
             h = C.hora_foto(os.path.join(pasta, f))
             if h is None:
                 raise SystemExit(f'{pasta}/{f}: a foto não tem hora (EXIF). Fazer tempos.csv '
-                                 '(ficheiro;t_s), ver LEIA-ME.')
+                                 '(ficheiro;t_s), ver README.txt.')
             horas[f] = h
         t0_txt = reg.get('t0', '')
         h0 = None

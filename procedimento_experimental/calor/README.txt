@@ -1,5 +1,53 @@
-CALOR: DIFUSIVIDADE TÉRMICA κ PELA BOSSA
-========================================
+CALOR: DIFUSIVIDADE TÉRMICA κ
+=============================
+
+O QUE FOI FEITO A 9/12 (resultado do relatório)
+  Frasco L = 97 mm, ecrã a Z = 1 m (do centro do frasco), água a 18 °C por baixo e a 53 °C por
+  cima, T final 30 °C. Duas medições com fotos tiradas à mão com o iPhone (não houve câmara
+  fixa nem vídeo utilizável):
+    fotos/calor/to_medicao1 ... t5_medicao1   (to = 12:55:40, momento em que se deitou a água)
+    fotos/calor/t0_medicao2 ... t5_medicao2   (t0 = 13:45:44)
+    fotos/calor/referencia_mistura_IMG_6892.jpeg   (13:31:55, água já misturada: sem gradiente)
+  Cada foto tem enquadramento, zoom e perspetiva diferentes, por isso o analisar_calor.py (que
+  compara píxeis com uma referência no mesmo enquadramento) não se aplica. Mede-se tudo em mm
+  do papel milimétrico, pela grelha de cada foto.
+
+Uso:  .\converter_fotos.ps1      (PowerShell) HEIC/DNG -> fotos/calor/png/*.png + horas.csv
+      python ajuste_kappa.py     -> calor_medicao2_ajuste.png, calor_medicao1_tracos.png,
+                                    resultados_calor_fotos.json (a tabela final lê-o)
+
+MÉTODO (grelha.py + ajuste_kappa.py)
+  1. Traço do laser: píxeis muito mais vermelhos do que verdes (exclui o amarelo); linha central
+     pela mediana em fatias ao longo do traço.
+  2. Escala local: em pontos a cada 150 px do traço, a FFT da grelha à volta (sem o laser) dá os
+     dois vetores das linhas de 1 mm (fotos de perto) ou de 5 mm (referência, tirada de longe).
+     Isso dá px/mm e orientação locais; integrando o traço com eles passa-se a mm do papel.
+     Verificação: fotos a 9–43 px/mm dão o mesmo traço (49,9 ± 0,4 mm; forma igual a ~0,5 mm).
+  3. δ = quanto a ponta de baixo da linha desce em relação à referência. Alinhamento vertical
+     pela parte de cima do traço (longe da fronteira), de 4 maneiras (ponta; ajuste em u < 20,
+     25, 30 mm). δ = média; u(δ) = 1 mm (ruído do método) ⊕ desvio-padrão entre alinhamentos.
+  4. Ajuste da equação (10), com κ, t0 e d livres (d = distância do laser à fronteira):
+        δ(t) = Z·L·Δn / √(4πκ(t + t0)) · exp(−d² / 4κ(t + t0))
+     Δn = 4,6 × 10⁻³ da tabela (n a 18 °C − n a 53 °C), não medido; ±10 % pelo arrefecimento.
+     ATENÇÃO: usa as temperaturas registadas na medição 1; confirmar as da medição 2.
+     u(κ) = ajuste ⊕ reajustes com Δn, Z e L deslocados de 1σ.
+  5. Excluída a foto t5_medicao2: δ volta a subir (7,9 -> 9,7 mm), o que a difusão não permite.
+  6. Caso-limite d = 0 (equação 6b) calculado só para comparação.
+  7. Medição 1: a parte visível da linha não se desvia (≤ 2 mm, ruído); a luz perto da fronteira
+     espalha-se e a linha só fica completa entre 15,1 e 20,2 min. Com o critério "esticão
+     máximo |dδ/dy| = g" dá κ ≈ 0,5–1,2 × 10⁻⁷ m²/s (g = 1 a 0,5): só ordem de grandeza.
+
+RESULTADOS (18/12)
+  Medição 2: κ = (1,5 ± 0,8) × 10⁻⁷ m²/s, d = 9 ± 1 mm, t0 = 4 ± 7 min, χ²/ν = 0,7/2,
+             z = 0,0 face à tabela (1,43 × 10⁻⁷). Com d = 0: κ = (1,1 ± 0,4) × 10⁻⁷.
+  Medição 1: linha completa a t_c = 17,6 ± 1,5 min; κ ≈ 0,5–1,2 × 10⁻⁷ m²/s.
+  Limitações: Δn tabelado (κ ∝ Δn²); só se vê o flanco da bossa (σ e Δn não se medem
+  diretamente, equações 6a e 7 não usadas); referência da medição 1 usada para a medição 2;
+  χ²/ν < 1 indica barras de erro algo grandes; só 2 graus de liberdade.
+
+-----------------------------------------------------------------------------------------------
+MÉTODO PLANEADO (câmara fixa, analisar_calor.py): não usado nos dados de 9/12, fica para
+referência e para o teste com fotos sintéticas.
 
 Uso:  python analisar_calor.py                      (todos os ensaios em fotos/calor/)
       python analisar_calor.py --ensaio es1_e1      (só um; pode repetir --ensaio)
@@ -9,7 +57,7 @@ Uso:  python analisar_calor.py                      (todos os ensaios em fotos/c
                                                      perdas de 1 %/min, t0 = 40 e 70 s)
 
 PROTOCOLO (plano da aula 1)
-  1. Calibração da montagem (fotos/calibracao/<montagem>/, ver ../calibracao/LEIA-ME.txt).
+  1. Calibração da montagem (fotos/calibracao/<montagem>/, ver ../calibracao/README.txt).
   2. Água fria até meio do recipiente de 5 cm; flutuador de esferovite à superfície.
   3. Água quente (~50 °C) devagar sobre o flutuador (~1 min). Tirar o flutuador: é o t0.
      Registar a HORA do telemóvel nesse momento (ou tirar uma foto logo a seguir).
@@ -50,27 +98,6 @@ INCERTEZAS (ver também ../resultados_finais/)
 O QUE ESPERAR (previsões, Z = 2 m, L = 5 cm)
   σ ≈ 4 mm a 1 min, 9 mm a 5 min, 13 mm a 10 min; δ máx ≈ 38, 17 e 12 mm.
   κ ≈ 1,4–1,5 × 10⁻⁷ m²/s.
-
-FRAMES DE VÍDEO (montagem do frasco, aula de 9/12: es1_frasco, ensaio es1_e1)
-  1. No vídeo, anotar o instante (mm:ss) em que se tirou a esferovite: é o t0_video do registo.txt.
-  2. Tirar screenshots (frames, em tamanho real, sem cortar) a t = 1, 2, 3, 5, 7, 10, 15, 20, 25 min
-     depois do t0 e pô-los em fotos/calor/es1_e1/. Nomes livres.
-  3. No tempos.csv, uma linha por frame:  ficheiro;instante no vídeo  (ex.: frame_05.png;07:10).
-     O código subtrai o t0_video. Também aceita segundos.
-  4. Referência: um frame do FIM do mesmo vídeo, com a água já misturada, guardado como
-     fotos/calibracao/es1_frasco/referencia.png. As fotos do iPhone (3520 × 1980) não servem de
-     referência para frames de vídeo (outro tamanho e enquadramento).
-  5. Escala do ecrã: medir no frame de referência quantos px tem 5 cm de papel junto ao traço e pôr
-     px_por_mm_ecra = (px / 50) no registo da calibração. A deteção automática da grelha falhou nas
-     fotos de 9/12 (linhas e colunas davam escalas diferentes).
-  6. python calibracao/calibrar.py --montagem es1_frasco  (ver a figura) e depois
-     python calor/analisar_calor.py --ensaio es1_e1
-  Sem pente, a altura no frasco sai da posição vertical do traço de referência, dividida por p·M
-  (M = ampliação da folha, ~1 com a folha paralela; ver o registo da calibração). Por isso não faz mal o
-  traço estar a ~30° e ser curvo. A incerteza de M (5 % por omissão) conta a dobrar em κ: medir M ou
-  usar o pente LEGO na próxima sessão.
-  Z medido do centro do frasco: z_referido = centro no registo (Z_ef = Z − L/2 + L/2n).
-  Fotos repetidas com outra extensão (IMG_1.jpeg e IMG_1.JPG) contam uma vez só.
 
 PREVISÃO PARA O FRASCO (Z = 1 m, L = 9,7 cm, 18 °C / 53 °C, Δn ≈ 4,6 × 10⁻³ pela tabela)
   σ ≈ 4 mm a 1 min, 9 mm a 5 min, 13 mm a 10 min, 21 mm a 25 min.

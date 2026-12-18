@@ -2,6 +2,7 @@
 
 Junta o que os outros scripts guardaram:
   ../calor/resultados_calor.json                  κ e Δn do calor (área)
+  ../calor/resultados_calor_fotos.json            κ do calor pelas fotos de 9/12 (ajuste_kappa.py)
   ../sal/resultados_sal.json                      D e Δn do sal (área)
   ../prisma/resultados_prisma.json                dn/dc e Δn(5 %) do prisma de água salgada
   ../espelho_de_sal/resultados_espelho_*.json     Δn pelo espelho (substituído pelo prisma a 16/12;
@@ -55,14 +56,20 @@ def main():
         linhas.append((gr, met, fmt(v, u, exp) if v is not None else '(por medir)', rt,
                        '' if z is None else f'{z:+.1f}'))
 
-    junta('κ (calor)', 'largura da bossa', calor and calor['D'], calor and calor['u_D'], calor and calor['D_ref'], -7)
+    calf = ler('calor/resultados_calor_fotos.json')
+    if calor or not calf:
+        junta('κ (calor)', 'largura da bossa', calor and calor['D'], calor and calor['u_D'], calor and calor['D_ref'], -7)
+    if calf:
+        junta('κ (calor)', 'desvio da linha, d livre (fotos)', calf['kappa'], calf['u_kappa'], calf['kappa_ref'], -7)
+
     junta('D (sal)', 'largura da bossa', sal and sal['D'], sal and sal['u_D'], sal and sal['D_ref'], -9)
     junta('D (sal)', '1/δ² com Δn do prisma', sal and sal.get('D_metodo2'), sal and sal.get('u_D_metodo2'),
           sal and sal['D_ref'], -9)
-    if calor and sal:
-        r = calor['D'] / sal['D']
-        ur = r * math.hypot(calor['u_D'] / calor['D'], sal['u_D'] / sal['D'])
-        junta('κ / D', 'razão (n.º de Lewis)', r, ur, calor['D_ref'] / sal['D_ref'])
+    kc = calor or (calf and dict(D=calf['kappa'], u_D=calf['u_kappa'], D_ref=calf['kappa_ref']))
+    if kc and sal:
+        r = kc['D'] / sal['D']
+        ur = r * math.hypot(kc['u_D'] / kc['D'], sal['u_D'] / sal['D'])
+        junta('κ / D', 'razão (n.º de Lewis)', r, ur, kc['D_ref'] / sal['D_ref'])
     else:
         junta('κ / D', 'razão (n.º de Lewis)', None, None, None, ref_txt='≈ 100')
     junta('Δn (calor)', 'área da bossa', calor and calor['Dn'], calor and calor['u_Dn'], calor and calor['Dn_ref'])
@@ -108,6 +115,11 @@ def main():
         print(f"  Δn ({nome}, área): ajuste/ensaios {100 * R['u_Dn_ajuste'] / R['Dn']:.1f} %, Z "
               f"{100 * R['u_Dn_Z'] / R['Dn']:.1f} %, L {100 * R['u_Dn_L'] / R['Dn']:.1f} %, escalas "
               f"{100 * R['u_Dn_escalas'] / R['Dn']:.1f} %  ->  total {100 * R['u_Dn'] / R['Dn']:.1f} %")
+    if calf:
+        s = calf['u_kappa_sistematicos']
+        print(f"  κ (calor, fotos): ajuste {100 * calf['u_kappa_ajuste'] / calf['kappa']:.0f} %, Δn "
+              f"{100 * s['Dn'] / calf['kappa']:.0f} %, Z {100 * s['Z'] / calf['kappa']:.1f} %, L "
+              f"{100 * s['L'] / calf['kappa']:.1f} %  ->  total {100 * calf['u_kappa'] / calf['kappa']:.0f} %")
     if pri:
         print(f"  dn/dc (prisma): total {100 * pri['u_dn_dc'] / pri['dn_dc']:.1f} %  "
               f"(ajuste, D_água, ângulo do canto e R; ver prisma/analisar_prisma.py)")

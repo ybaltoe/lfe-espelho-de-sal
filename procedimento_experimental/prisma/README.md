@@ -6,4 +6,4 @@
 - O Δn(5 %) entra no sal (`analisar_sal.py`): é o segundo método de D, pelo 1/δ², e a comparação com o Δn pela área da bossa.
 - `--teste` corre com medições sintéticas.
 
-Detalhes em `LEIA-ME.txt`.
+Detalhes em `README.txt`.

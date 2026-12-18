@@ -3,7 +3,7 @@
 Uso:  python espelho.py                         (lê fotos/espelho_de_sal/ensaios.csv e registo.txt)
       python espelho.py --pasta ../../fotos/espelho_calor   (outro tanque, por exemplo o do calor)
       python espelho.py --teste                 (ensaios sintéticos com Δn conhecido)
-Ver LEIA-ME.txt.
+Ver README.txt.
 
 Física: um raio lançado na camada de baixo (índice n_b) com ângulo φ acima da horizontal volta para
 baixo se encontrar a altura onde n = n_b·cos φ. O último ângulo que ainda volta é φ_c:
@@ -239,7 +239,7 @@ def main():
     else:
         f = os.path.join(args.pasta, 'ensaios.csv')
         if not os.path.exists(f):
-            raise SystemExit(f'Não existe {f} (ver o modelo em fotos/espelho_de_sal/ e o LEIA-ME).')
+            raise SystemExit(f'Não existe {f} (ver o modelo em fotos/espelho_de_sal/ e o README.txt).')
         reg = C.ler_registo(os.path.join(args.pasta, 'registo.txt'))
         ens = ler_ensaios(f)
         if not ens:

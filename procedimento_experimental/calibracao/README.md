@@ -8,4 +8,4 @@
 
 **Aulas:** no início de cada sessão e sempre que se mexe no recipiente, no ecrã ou no telemóvel. Os scripts do calor e do sal fazem esta calibração sozinhos. Este faz a figura, para a confirmarem antes de analisar.
 
-Detalhes em `LEIA-ME.txt`.
+Detalhes em `README.txt`.

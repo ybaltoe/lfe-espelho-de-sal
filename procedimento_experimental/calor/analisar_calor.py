@@ -3,7 +3,7 @@
 Uso:  python analisar_calor.py                  (todos os ensaios em fotos/calor/)
       python analisar_calor.py --ensaio es1_e1  (só um)
       python analisar_calor.py --teste          (fotos sintéticas com κ conhecido)
-Ver LEIA-ME.txt.
+Ver README.txt.
 """
 import os
 import sys

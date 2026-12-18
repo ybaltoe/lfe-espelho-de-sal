@@ -20,7 +20,7 @@ Análise das medições do projeto de Ótica. Duas camadas de água num tanque, 
 
 `procedimento_experimental/comum.py` tem o que todos os scripts usam: ler as fotos e os registos, encontrar o traço do laser, calibrar, ajustar a bossa e os valores de tabela. `procedimento_experimental/serie.py` tem a análise de uma série de fotos, que é igual no calor e no sal.
 
-Cada pasta tem um `README.md` curto e um `LEIA-ME.txt` com o protocolo e o passo a passo do código.
+Cada pasta tem um `README.md` curto e um `README.txt` com o protocolo e o passo a passo do código.
 
 ## Dependências
 

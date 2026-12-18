@@ -3,7 +3,7 @@
 Uso:  python analisar_sal.py                  (todos os ensaios em fotos/sal/)
       python analisar_sal.py --ensaio es2_s1  (só um)
       python analisar_sal.py --teste          (fotos sintéticas com D conhecido)
-Ver LEIA-ME.txt.
+Ver README.txt.
 """
 import os
 import sys

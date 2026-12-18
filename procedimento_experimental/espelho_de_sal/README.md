@@ -10,4 +10,4 @@
 
 **Aulas:** 3 (aos 30, 60 e 90 min) e 4 (opcional: espelho com o calor).
 
-Detalhes em `LEIA-ME.txt`.
+Detalhes em `README.txt`.

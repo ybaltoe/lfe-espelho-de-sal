@@ -1,16 +1,14 @@
 # Calor: difusividade térmica κ
 
-**O que mede:** κ da água, pela largura da bossa (σ² = 2κ(t + t0)), e Δn entre as camadas, pela área da bossa. Água quente (~50 °C) sobre água fria, recipiente de 5 cm, Z ≈ 2 m, uma foto a cada 30 s durante 15 min.
+**O que mede:** κ da água a partir do desvio da folha de laser causado pela fronteira entre água quente (53 °C, por cima) e fria (18 °C). Frasco L = 97 mm, ecrã a Z = 1 m.
 
-**Script:** `analisar_calor.py`. Lê cada ensaio em `fotos/calor/<ensaio>/` e, para cada um, gera:
-- `calor_<ensaio>.png` com quatro painéis: a bossa em três instantes, σ²(t) com resíduos, Δn(t) e 1/A²(t);
-- `calor_<ensaio>.csv` com σ, A e a área de cada foto.
+**Dados de 9/12:** fotos tiradas à mão (`fotos/calor/*_medicao1`, `*_medicao2`) e uma referência com a água misturada (`referencia_mistura_IMG_6892.jpeg`). Como o enquadramento muda de foto para foto, tudo é medido em mm do papel milimétrico, pela grelha de cada foto (`grelha.py`).
 
-Depois junta os ensaios e escreve `resultados_calor.json`, que a tabela final usa, e `calor_resumo.png`.
-- `--ensaio es1_e1` analisa só esse ensaio.
-- `--reta` ajusta também uma reta de fundo, se a referência mexeu.
-- `--teste` corre com fotos sintéticas de κ conhecido.
+**Scripts:**
+- `converter_fotos.ps1` converte HEIC/DNG em PNG (`fotos/calor/png/`) e guarda a hora de cada foto.
+- `ajuste_kappa.py` mede o desvio δ em cada foto da medição 2 e ajusta δ(t) (equação 10, com κ, t₀ e d livres). Gera `calor_medicao2_ajuste.png`, `calor_medicao1_tracos.png` e `resultados_calor_fotos.json`, que a tabela final usa.
+- `analisar_calor.py` é o método planeado para câmara fixa (largura da bossa, σ² contra t). Não se aplica aos dados de 9/12 e fica para o teste com fotos sintéticas (`--teste`).
 
-**Aulas:** 1 (dois primeiros ensaios) e 2 (três ou mais ensaios e κ com incerteza).
+**Resultado:** κ = (1,5 ± 0,8) × 10⁻⁷ m²/s (medição 2), compatível com a tabela (1,43 × 10⁻⁷). A medição 1 dá só a ordem de grandeza (0,5–1,2 × 10⁻⁷).
 
-Detalhes em `LEIA-ME.txt`.
+Detalhes em `README.txt`.

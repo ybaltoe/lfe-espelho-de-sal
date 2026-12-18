@@ -17,6 +17,8 @@ fotos/
   calor/<ensaio>/            uma pasta por ensaio (ex.: es1_e1, es1_e2, es2_e1)
       IMG_xxxx.jpg ...       fotos do ecrã de 30 em 30 s
       registo.txt            calibração usada, t0, temperaturas, fotos a excluir
+  calor/*_medicao1, *_medicao2  fotos à mão de 9/12 (HEIC/DNG) + referencia_mistura_IMG_6892.jpeg;
+                             calor/png/ = conversão (converter_fotos.ps1) e horas.csv
   sal/<ensaio>/              igual, fotos de 5 em 5 min
   prisma/
       medicoes.csv           7 concentrações × 3 passagens (x de cada marca), massas e T

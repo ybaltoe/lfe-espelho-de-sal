@@ -4,7 +4,7 @@
 Uso:  python calibrar.py                       (todas as montagens em fotos/calibracao/)
       python calibrar.py --montagem es1_calor  (só uma)
       python calibrar.py --teste               (fotos sintéticas)
-Ver LEIA-ME.txt. Os scripts do calor e do sal fazem esta mesma calibração sozinhos; este faz a figura,
+Ver README.txt. Os scripts do calor e do sal fazem esta mesma calibração sozinhos; este faz a figura,
 para a VER e confirmar antes de analisar os ensaios.
 """
 import os

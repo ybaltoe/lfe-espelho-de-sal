@@ -6,4 +6,4 @@
 
 **Aula:** 4 (fecho), mas pode-se correr em qualquer altura para ver o que falta.
 
-Detalhes em `LEIA-ME.txt`.
+Detalhes em `README.txt`.

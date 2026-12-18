@@ -3,7 +3,7 @@ tamanho de traço necessário e ângulo do espelho (em placas da rampa).
 
 Uso:  python previsoes.py
       python previsoes.py --Z-calor 1500 --Tq 45 --sal-pct 3
-Ver LEIA-ME.txt. Os valores de tabela são aproximados (comum.py).
+Ver README.txt. Os valores de tabela são aproximados (comum.py).
 """
 import os
 import sys

@@ -17,7 +17,7 @@ PROTOCOLO
   Registo em fotos/sal/<ensaio>/registo.txt (modelo em fotos/sal/_modelo/): sal_g, agua_g e T.
 
 O QUE O CÓDIGO FAZ
-  Igual ao calor (ver ../calor/LEIA-ME.txt, passos 1 a 8), com duas diferenças:
+  Igual ao calor (ver ../calor/README.txt, passos 1 a 8), com duas diferenças:
   - Δn do ensaio = média ponderada das áreas (no sal não há perdas; a variação em %/min deve dar ~0,
     e se não der é sinal de mistura ou de gradiente térmico);
   - a referência é D(T) = 1,48e-9 m²/s a 25 °C corrigido com T/η(T) (~2 %/°C), e
@@ -26,7 +26,7 @@ O QUE O CÓDIGO FAZ
 AULA DE 16/12 (cuvete na montagem do frasco, vídeo de 2 h)
   Calibração em fotos/calibracao/es2_cuvete/ (sem pente, Z do centro da cuvete) e ensaio em
   fotos/sal/es2_s1/: frames do vídeo a t = 2, 5, 10, …, 120 min, com tempos.csv e t0_video, como no
-  calor (ver ../calor/LEIA-ME.txt, "FRAMES DE VÍDEO").
+  calor (ver ../calor/README.txt, "FRAMES DE VÍDEO").
   Dois métodos para D:
     1. σ² = 2D(t + t0)   (largura da bossa; não precisa de Δn)
     2. 1/A² = 4πD(t + t0)/(Z_ef·L·Δn)²  ->  D = declive·(Z_ef·L·Δn)²/(4π), com o Δn medido no prisma

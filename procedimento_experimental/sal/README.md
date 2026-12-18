@@ -8,4 +8,4 @@
 
 **Aulas:** 2 (primeira série, em paralelo com o calor) e 3 (duas séries, D_sal e Δn).
 
-Detalhes em `LEIA-ME.txt`.
+Detalhes em `README.txt`.

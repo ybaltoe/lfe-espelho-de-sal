@@ -1,4 +1,4 @@
-SUBSTITUÍDO PELO PRISMA DE ÁGUA SALGADA NA AULA DE 16/12 (ver ../prisma/LEIA-ME.txt).
+SUBSTITUÍDO PELO PRISMA DE ÁGUA SALGADA NA AULA DE 16/12 (ver ../prisma/README.txt).
 Fica aqui para os dados da aula de 2/12.
 
 ESPELHO DE SAL: Δn PELO ÂNGULO-LIMITE
