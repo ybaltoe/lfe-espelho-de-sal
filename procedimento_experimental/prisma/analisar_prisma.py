@@ -1,16 +1,19 @@
-"""Prisma de água salgada (experiência C, aula de 16/12): dn/dc e Δn(5 %) pelo desvio mínimo no canto
-de 90° da cuvete.
+"""Prisma de água salgada (experiência C): dn/dc e Δn(5 %) com o canto de 90° do frasco em ÂNGULO
+FIXO e sal acumulado na mesma água (procedimento de 18/12, "Fundamentação Teórica Difusão + Sal").
 
 Uso:  python analisar_prisma.py              (lê fotos/prisma/medicoes.csv e registo.txt)
       python analisar_prisma.py --teste      (medições sintéticas com dn/dc conhecido)
 Ver README.txt.
 
-Física: num prisma de ângulo A em desvio mínimo D,  n = sin((A + D)/2) / sin(A/2).
-Com A = 90°:  n = √2 · sin((90° + D)/2).
-Cada marca está a x da marca "0-1" (água pura, passagem 1), num ecrã perpendicular ao feixe a R:
-    D(c) = D_água + atan(x/R)
-Δn(c) = n(c) − n(0 %); reta Δn = (dn/dc)·c + b com os 21 pontos (7 concentrações × 3 passagens).
-O b absorve um desvio da marca "0-1"; o Δn entre as camadas da experiência B é (dn/dc)·c(5 %).
+Física (canto A = 90°, frasco fixo, só i₂ muda com o sal):
+    sin i₂ = n·cos r₁  e  sin i₁ = n·sin r₁   =>   n = √(sin² i₁ + sin² i₂)
+    i₁ = arccos(d / OA)                        (na folha debaixo do frasco)
+    D_água = 2·arcsin(PQ / (2·L_PQ))           (P e Q a L_PQ = 1 m do canto, fita métrica)
+    i₂,água = D_água + 90° − i₁
+    i₂ = i₂,água + arctan(x / R)               (x = distância da marca à marca "0")
+    c = m_sal / (m_sal + m_água) × 100 %
+Δn = n − n(0 %); reta ponderada Δn = (dn/dc)·c + b. Se o canto calculado fugir mais de 1° de 90°,
+usa-se a fórmula geral n = √(sin² i₁ + sin² i₂ + 2 sin i₁ sin i₂ cos A) / sin A com o A calculado.
 """
 import os
 import sys
@@ -20,187 +23,209 @@ import argparse
 import numpy as np
 import matplotlib
 import matplotlib.pyplot as plt
-from scipy.optimize import brentq
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import comum as C  # noqa: E402
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 PASTA = os.path.join(C.PASTA_FOTOS, 'prisma')
-AZUL, LARANJA, VERDE, CINZA = '#2a78d6', '#eb6834', '#2e9e5b', '#777'
-CORES = (AZUL, LARANJA, VERDE)
+AZUL = '#2a78d6'
+DN_DT = 1.0e-4          # |dn/dT| da água perto de 20 °C, por °C
 
 
-def n_prisma(D, A):
-    return math.sin((A + D) / 2) / math.sin(A / 2)
+def n_canto(i1, i2, A=math.pi / 2):
+    """Índice a partir dos ângulos de entrada e de saída (às normais) num canto de ângulo A."""
+    s1, s2 = math.sin(i1), math.sin(i2)
+    return math.sqrt(s1 ** 2 + s2 ** 2 + 2 * s1 * s2 * math.cos(A)) / math.sin(A)
 
 
-def angulo_do_canto(n0, D0):
-    """Ângulo A do prisma que dá o desvio mínimo D0 com o índice n0 (verificação: ≈ 90°)."""
-    return brentq(lambda A: n_prisma(D0, A) - n0, math.radians(60), math.radians(120))
+def canto_calculado(i1, i2a, n0):
+    """Ângulo do canto compatível com n(água) de tabela, i₁ e i₂,água (deve dar 90 ± 1°)."""
+    return math.asin(math.sin(i1) / n0) + math.asin(math.sin(i2a) / n0)
+
+
+def media(reg, chave):
+    """Valor do registo, que pode ter várias medições separadas por ';' (ex.: 'PQ_mm = 856; 858')."""
+    v = reg.get(chave.lower())
+    if v is None or not str(v).strip():
+        return None, None
+    xs = [float(s.replace(',', '.')) for s in str(v).replace(';', ' ').split()]
+    return float(np.mean(xs)), (float(np.std(xs, ddof=1)) if len(xs) > 1 else 0.0)
 
 
 def ler_medicoes(caminho):
-    """CSV com c_nominal; m_sal_g; m_agua_g; x1_mm; x2_mm; x3_mm; T_C ('#' = comentário).
-    Devolve as linhas com a concentração real (%) e os x de cada passagem (NaN se vazio)."""
+    """CSV com marca; sal_total_g; x_mm ('#' = comentário). Devolve m_sal (g) e x (mm)."""
     with open(caminho, encoding='utf-8-sig') as f:
         linhas = [l for l in f.read().splitlines() if l.strip() and not l.lstrip().startswith('#')]
-    sep = ';' if ';' in linhas[0] else ','
     out = []
-    for row in csv.DictReader(linhas, delimiter=sep):
+    for row in csv.DictReader(linhas, delimiter=';'):
         row = {k.strip().lower(): (v or '').strip().replace(',', '.') for k, v in row.items() if k}
-        val = lambda k: float(row[k]) if row.get(k) else float('nan')
-        ms, ma = val('m_sal_g'), val('m_agua_g')
-        c = 100 * ms / (ms + ma) if ms == ms and ma == ma else val('c_nominal')
-        out.append(dict(c_nom=val('c_nominal'), c=c, m_sal=ms, m_agua=ma,
-                        x=[val('x1_mm'), val('x2_mm'), val('x3_mm')], T=val('t_c')))
+        if row.get('sal_total_g') and row.get('x_mm'):
+            out.append(dict(marca=row.get('marca', ''), m_sal=float(row['sal_total_g']), x=float(row['x_mm'])))
     return out
 
 
+def geometria(reg):
+    """Lê o registo: medidas da montagem e incertezas de entrada."""
+    falta = [k for k in ('R_mm', 'PQ_mm', 'OA_mm', 'd_mm', 'm_agua_g') if media(reg, k)[0] is None]
+    if falta:
+        raise SystemExit('Faltam no registo.txt do prisma: ' + ', '.join(falta))
+    R, sR = media(reg, 'R_mm')
+    PQ, sPQ = media(reg, 'PQ_mm')
+    OA, _ = media(reg, 'OA_mm')
+    d, sd = media(reg, 'd_mm')
+    G = dict(R=R, PQ=PQ, OA=OA, d=d, L_PQ=C.num(reg, 'l_pq_mm', 1000.0),
+             m_agua=media(reg, 'm_agua_g')[0],
+             u_R=max(C.num(reg, 'u_r_mm', 2.0), sR), u_PQ=max(C.num(reg, 'u_pq_mm', 2.0), sPQ),
+             u_d=max(C.num(reg, 'u_d_mm', 1.0), sd), u_x=C.num(reg, 'u_x_mm', 1.0),
+             u_m=C.num(reg, 'u_balanca_g', 1.0), u_A=math.radians(C.num(reg, 'u_a_graus', 1.0)))
+    Ti, Tf = C.num(reg, 't_inicio_c'), C.num(reg, 't_fim_c')
+    Ts = [t for t in (Ti, Tf) if t is not None]
+    G['T'] = float(np.mean(Ts)) if Ts else 20.0
+    G['dT'] = abs(Tf - Ti) if len(Ts) == 2 else 0.0
+    return G
+
+
+def delta_n(x, c, G, i1, D0, R, A):
+    """Δn = n(marca) − n(0 %) para cada marca, com a geometria dada."""
+    i2a = D0 + math.pi / 2 - i1
+    n = np.array([n_canto(i1, i2a + math.atan(xi / R), A) for xi in x])
+    return n - n[np.argmin(c)]
+
+
 def analisar(med, reg):
-    R = C.num(reg, 'r_mm')
-    D0_g = C.num(reg, 'd_agua_graus')
-    if R is None or D0_g is None:
-        raise SystemExit('Faltam R_mm e/ou D_agua_graus no registo.txt do prisma.')
-    u_R = C.num(reg, 'u_r_mm', 2.0)
-    u_D0 = math.radians(C.num(reg, 'u_d_agua_graus', 1.0))
-    A = math.radians(C.num(reg, 'a_graus', 90.0))
-    u_A = math.radians(C.num(reg, 'u_a_graus', 1.0))
-    u_x = C.num(reg, 'u_x_mm', 1.0)
-    D0 = math.radians(D0_g)
+    G = geometria(reg)
+    m_sal = np.array([m['m_sal'] for m in med])
+    x = np.array([m['x'] for m in med])
+    if len(x) < 3:
+        raise SystemExit('Precisa de pelo menos 3 marcas com sal_total_g e x_mm.')
+    c = 100 * m_sal / (m_sal + G['m_agua'])
+    u_c = np.where(m_sal > 0, 100 * G["m_agua"] / (m_sal + G["m_agua"]) ** 2 * G["u_m"], 0.0)  # ±1 g no sal
 
-    def dn_de(x, D0=D0, A=A, R=R):
-        return n_prisma(D0 + math.atan(x / R), A) - n_prisma(D0, A)
+    i1 = math.acos(G['d'] / G['OA'])
+    D0 = 2 * math.asin(G['PQ'] / (2 * G['L_PQ']))
+    i2a = D0 + math.pi / 2 - i1
+    n0_tab = C.n_agua(G['T'])
+    A_calc = canto_calculado(i1, i2a, n0_tab)
+    A = A_calc if abs(math.degrees(A_calc) - 90) > 1 else math.pi / 2
+    n_med0 = n_canto(i1, i2a, A)
+    base = dict(i1=i1, D0=D0, R=G['R'], A=A)
 
-    c, dn, pas, xs = [], [], [], []
-    for m in med:
-        for k, x in enumerate(m['x']):
-            if x == x and m['c'] == m['c']:
-                c.append(m['c'])
-                dn.append(dn_de(x))
-                pas.append(k + 1)
-                xs.append(x)
-    c, dn, pas, xs = map(np.array, (c, dn, pas, xs))
-    if len(c) < 3:
-        raise SystemExit('Precisa de pelo menos 3 marcas com x e concentração.')
-    # incerteza de cada Δn pela leitura da marca (±u_x)
-    sens = np.array([(dn_de(x + 0.5) - dn_de(x - 0.5)) for x in xs])       # Δn por mm
-    u_dn = np.abs(sens) * u_x
-    r = C.reta_ponderada(c, dn, u_dn)
+    def dn_com(**kw):
+        return delta_n(x, c, G, **{**base, **kw})
+
+    dn = dn_com()
+    # incerteza de cada Δn: leitura da marca (±u_x) e, pela reta, a da concentração (±u_c)
+    por_mm = np.array([abs(n_canto(i1, i2a + math.atan((xi + .5) / G['R']), A) -
+                           n_canto(i1, i2a + math.atan((xi - .5) / G['R']), A)) for xi in x])
+    u_dn_x = por_mm * G['u_x']
+    r = C.reta_ponderada(c, dn, u_dn_x)
+    for _ in range(3):                                                     # variância efetiva
+        u_dn = np.hypot(u_dn_x, r['a'] * u_c)
+        r = C.reta_ponderada(c, dn, u_dn)
     k, b = r['a'], r['b']
     u_k_aj = math.sqrt(r['cov'][0, 0])
 
-    # sistemáticos: D_água (transferidor), ângulo do canto A e R; mudam a escala de todos os Δn
+    # sistemáticos: refazer tudo com cada entrada deslocada de ±1σ
     def declive(**kw):
-        d = np.array([dn_de(x, **kw) for x in xs])
-        return C.reta_ponderada(c, d, u_dn)['a']
-    u_k_D0 = abs(declive(D0=D0 + u_D0) - declive(D0=D0 - u_D0)) / 2
-    u_k_A = abs(declive(A=A + u_A) - declive(A=A - u_A)) / 2
-    u_k_R = abs(declive(R=R + u_R) - declive(R=R - u_R)) / 2
-    u_k = math.sqrt(u_k_aj ** 2 + u_k_D0 ** 2 + u_k_A ** 2 + u_k_R ** 2)
+        return C.reta_ponderada(c, dn_com(**kw), u_dn)['a']
 
-    # cada passagem à parte (deteta mudanças de temperatura durante a manhã)
-    por_pass = {}
-    for p in sorted(set(pas)):
-        s = pas == p
-        if s.sum() >= 3:
-            rp = C.reta_ponderada(c[s], dn[s], u_dn[s])
-            por_pass[int(p)] = (rp['a'], math.sqrt(rp['cov'][0, 0]), rp['b'])
+    def efeito(nome, v, u):
+        return abs(declive(**{nome: v + u}) - declive(**{nome: v - u})) / 2
+    u_i1 = G['u_d'] / (G['OA'] * math.sin(i1))
+    u_D0 = G['u_PQ'] / (G['L_PQ'] * math.cos(D0 / 2))
+    sis = dict(i1=efeito('i1', i1, u_i1), D_agua=efeito('D0', D0, u_D0), R=efeito('R', G['R'], G['u_R']),
+               A=efeito('A', A, G['u_A']),
+               T=DN_DT * G['dT'] / c.max())      # deriva de n se T mudou entre o início e o fim
+    u_k = math.sqrt(u_k_aj ** 2 + sum(v ** 2 for v in sis.values()))
 
-    # Δn(5 %): o da solução da experiência B (concentração real da linha de 5 %)
-    c5 = C.num(reg, 'c_b_pct')
-    if c5 is None:
-        cand = [m['c'] for m in med if abs(m['c_nom'] - 5) < 0.01 and m['c'] == m['c']]
-        c5 = cand[0] if cand else 5.0
+    c5 = C.num(reg, 'c_b_pct', 5.0)
     u_c5 = C.num(reg, 'u_c_b_pct', 0.02)
     Dn5 = k * c5
     u_Dn5 = math.hypot(u_k * c5, k * u_c5)
-    # verificação direta: média das marcas de 5 % menos a das de 0 %
-    s5, s0 = np.abs(c - c5) < 0.3, c < 0.05
-    direto = float(dn[s5].mean() - dn[s0].mean()) if s5.any() and s0.any() else None
-
-    # verificação do canto: com n(água, T) de tabela, que ângulo A dá o D_água medido?
-    T = np.nanmean([m['T'] for m in med]) if any(m['T'] == m['T'] for m in med) else 20.0
-    n0 = C.n_agua(T)
-    A_verif = angulo_do_canto(n0, D0)
-    D0_esperado = 2 * math.asin(n0 * math.sin(A / 2)) - A
-    return dict(R=R, D0=D0, A=A, c=c, dn=dn, u_dn=u_dn, pas=pas, xs=xs, ajuste=r,
-                dn_dc=k, u_dn_dc=u_k, u_dn_dc_ajuste=u_k_aj, u_dn_dc_Dagua=u_k_D0, u_dn_dc_A=u_k_A,
-                u_dn_dc_R=u_k_R, b=b, por_passagem=por_pass, c5=c5, Dn5=Dn5, u_Dn5=u_Dn5, Dn5_direto=direto,
-                T=float(T), n0=n0, A_verif=A_verif, D0_esperado=D0_esperado,
-                dn_dc_ref=C.DN_DW_SAL, por_mm=float(np.median(np.abs(sens))))
+    return dict(G=G, c=c, u_c=u_c, x=x, m_sal=m_sal, dn=dn, u_dn=u_dn, ajuste=r, dn_dc=k, u_dn_dc=u_k,
+                u_dn_dc_ajuste=u_k_aj, sis=sis, b=b, c5=c5, Dn5=Dn5, u_Dn5=u_Dn5,
+                i1=i1, D0=D0, i2a=i2a, A=A, A_calc=A_calc, n0_tab=n0_tab, n_med0=n_med0,
+                dn_dc_ref=C.DN_DW_SAL, por_mm=float(np.median(por_mm)),
+                marcas=[m['marca'] for m in med])
 
 
 def imprimir(P):
-    print(f"R = {P['R']:.0f} mm, D_água = {math.degrees(P['D0']):.2f}°, A = {math.degrees(P['A']):.1f}°  "
-          f"({len(P['c'])} marcas; 1 mm no ecrã ≈ {P['por_mm']:.2e} em n)")
+    G, g = P['G'], math.degrees
+    print(f"Água {G['m_agua']:.0f} g, R = {G['R']:.0f} mm, PQ = {G['PQ']:.0f} mm, OA = {G['OA']:.0f} mm, "
+          f"d = {G['d']:.1f} mm, T = {G['T']:.1f} °C (variou {G['dT']:.1f} °C)")
+    print(f"i₁ = {g(P['i1']):.2f}°, D_água = {g(P['D0']):.2f}°, i₂,água = {g(P['i2a']):.2f}°")
+    print(f"n(água) medido = {P['n_med0']:.4f}  (tabela a {G['T']:.1f} °C: {P['n0_tab']:.4f})")
+    ok = abs(g(P['A_calc']) - 90) <= 1
+    print(f"Canto calculado A = {g(P['A_calc']):.2f}°  ->  " +
+          ('dentro de 90 ± 1°: usa-se A = 90°' if ok else 'fora de 90 ± 1°: usa-se a fórmula geral com este A'))
+    print(f"1 mm no ecrã ≈ {P['por_mm']:.2e} em n ({len(P['c'])} marcas)")
+    for mk, ci, uc, xi, d, u in zip(P['marcas'], P['c'], P['u_c'], P['x'], P['dn'], P['u_dn']):
+        print(f"   marca {mk:>3s}: c = {ci:5.2f} ± {uc:.2f} %, x = {xi:5.1f} mm, "
+              f"Δn = {d * 1e3:6.3f} ± {u * 1e3:.3f} ×10⁻³")
     r = P['ajuste']
-    print(f"dn/dc = {P['dn_dc']:.3e} ± {P['u_dn_dc']:.1e} por %   [χ²/ν = {r['chi2nu']:.2f}]")
-    print(f"   ajuste ± {P['u_dn_dc_ajuste']:.1e}; D_água ± {P['u_dn_dc_Dagua']:.1e}; ângulo A ± "
-          f"{P['u_dn_dc_A']:.1e}; R ± {P['u_dn_dc_R']:.1e}")
+    print(f"dn/dc = {P['dn_dc']:.3e} ± {P['u_dn_dc']:.1e} por %   [χ²/ν = {r['chi2nu']:.2f}, ν = {r['nu']}]")
+    print('   ajuste ± {:.1e}; '.format(P['u_dn_dc_ajuste']) +
+          '; '.join(f'{k} ± {v:.1e}' for k, v in P['sis'].items()))
     print(f"   referência ≈ {P['dn_dc_ref']:.2e} por %  ->  z = "
           f"{C.z_score(P['dn_dc'], P['u_dn_dc'], P['dn_dc_ref']):+.1f}")
-    print(f"   ordenada b = {P['b']:.1e} (desvio da marca 0-1; devia ser ~0)")
-    for p, (a, ua, b) in P['por_passagem'].items():
-        print(f"   passagem {p}: dn/dc = {a:.3e} ± {ua:.1e}, b = {b:+.1e}")
+    print(f"   ordenada b = {P['b']:.1e} (devia ser ~0)")
     print(f"Δn(c = {P['c5']:.2f} %) = {P['Dn5']:.5f} ± {P['u_Dn5']:.5f}   -> vai para a experiência B (sal)")
-    if P['Dn5_direto'] is not None:
-        print(f"   verificação direta (marcas de 5 % menos marcas de 0 %): {P['Dn5_direto']:.5f}")
-    print(f"Canto: com n(água, {P['T']:.1f} °C) = {P['n0']:.4f}, o D_água medido dá A = "
-          f"{math.degrees(P['A_verif']):.2f}° (tem de dar 90 ± 1°; com A = 90° esperava-se D_água = "
-          f"{math.degrees(P['D0_esperado']):.2f}°)")
 
 
 def figura(P, nome_fig):
-    fig, ax = plt.subplots(1, 2, figsize=(11.5, 4.3))
-    a = ax[0]
-    for p, cor in zip(sorted(set(P['pas'])), CORES):
-        s = P['pas'] == p
-        a.errorbar(P['c'][s] + 0.05 * (p - 2), P['dn'][s] * 1e3, yerr=P['u_dn'][s] * 1e3, fmt='o', ms=4,
-                   color=cor, label=f'passagem {p}')
+    """Δn contra c com a reta, e resíduos em σ (regras dos slides de reporting)."""
+    r = P['ajuste']
+    fig, (ax, ar) = plt.subplots(2, 1, figsize=(6.4, 5.6), sharex=True,
+                                 gridspec_kw=dict(height_ratios=[3, 1], hspace=0.06))
+    ax.errorbar(P['c'], P['dn'] * 1e3, yerr=P['u_dn'] * 1e3, xerr=P['u_c'], fmt='o', color=AZUL,
+                capsize=3, label='marcas (Δn ± u)')
     cc = np.linspace(0, P['c'].max() * 1.05, 50)
-    a.plot(cc, (P['dn_dc'] * cc + P['b']) * 1e3, color=CINZA,
-           label=f"dn/dc = {P['dn_dc'] * 1e3:.3f} × 10⁻³ por %")
-    a.set_xlabel('concentração c (% em massa, pesada)')
-    a.set_ylabel('Δn = n(c) − n(0)  (×10⁻³)')
-    a.set_title('(a) prisma de 90°, desvio mínimo')
-    a.legend(fontsize=8)
-    a = ax[1]
-    res = P['dn'] - (P['dn_dc'] * P['c'] + P['b'])
-    for p, cor in zip(sorted(set(P['pas'])), CORES):
-        s = P['pas'] == p
-        a.errorbar(P['c'][s] + 0.05 * (p - 2), res[s] * 1e4, yerr=P['u_dn'][s] * 1e4, fmt='o', ms=4, color=cor)
-    a.axhline(0, color=CINZA, lw=0.8)
-    a.set_xlabel('c (%)')
-    a.set_ylabel('resíduo (×10⁻⁴)')
-    a.set_title('(b) resíduos: as 3 passagens têm de se sobrepor')
-    fig.tight_layout()
-    C.virgulas(fig)
-    fig.savefig(nome_fig, dpi=150)
+    ax.plot(cc, (P['dn_dc'] * cc + P['b']) * 1e3, 'k-', lw=1.3, label='ajuste linear')
+    ax.set_ylabel('Δn = n(c) − n(0)  (×10⁻³)')
+    ax.grid(alpha=.3)
+    ax.legend(fontsize=8, loc='upper left', frameon=False)
+    z = C.z_score(P['dn_dc'], P['u_dn_dc'], P['dn_dc_ref'])
+    txt = (f"dn/dc = ({P['dn_dc'] * 1e3:.2f} ± {P['u_dn_dc'] * 1e3:.2f})×10⁻³ por %\n"
+           f"χ²/ν = {r['chi2nu'] * r['nu']:.1f}/{r['nu']} = {r['chi2nu']:.2f}\n"
+           f"referência {P['dn_dc_ref'] * 1e3:.2f}×10⁻³:  z = {z:+.1f}\n"
+           f"i₁ = {math.degrees(P['i1']):.1f}°, R = {P['G']['R']:.0f} mm")
+    ax.text(0.97, 0.04, txt.replace('.', ','), transform=ax.transAxes, fontsize=9, ha='right', va='bottom',
+            bbox=dict(boxstyle='round', fc='white', ec='0.7'))
+    res = (P['dn'] - (P['dn_dc'] * P['c'] + P['b'])) / P['u_dn']
+    ar.axhline(0, color='k', lw=1)
+    ar.plot(P['c'], res, 'o', color=AZUL)
+    ar.set_ylim(-3, 3)
+    ar.set_ylabel('resíduo (σ)')
+    ar.set_xlabel('concentração c (% em massa)')
+    ar.grid(alpha=.3)
+    fig.align_ylabels()
+    fig.savefig(nome_fig, dpi=200, bbox_inches='tight')
     print(f'Figura: {os.path.basename(nome_fig)}')
 
 
-def sinteticas(rng):
-    """7 concentrações × 3 passagens, R = 1 m, D_água = 51°, dn/dc = 1,8e-3, leitura ±1 mm."""
-    R, A, k = 1000.0, math.radians(90), 1.8e-3
+def sinteticas(rng, i1_g=72.0):
+    """500 g de água, sal de 10 em 10 g até 50 g, R = 1 m, dn/dc = 1,8e-3, leitura ±1 mm."""
+    R, OA, L_PQ, k, ma = 1000.0, 300.0, 1000.0, 1.8e-3, 500.0
     n0 = C.n_agua(21)
-    D0 = 2 * math.asin(n0 * math.sin(A / 2)) - A
+    i1 = math.radians(i1_g)
+
+    def i2(n):
+        return math.asin(math.sqrt(n ** 2 - math.sin(i1) ** 2))
+    i2a = i2(n0)
+    D0 = i1 + i2a - math.pi / 2
     med = []
-    for cn, ms in ((0, 0), (2, 1), (4, 2), (5, 5), (6, 3), (8, 4), (10, 5)):
-        ma = 100 - ms if cn == 5 else 50 - ms
-        cr = 100 * ms / (ms + ma)
-        D = 2 * math.asin((n0 + k * cr) * math.sin(A / 2)) - A
-        x = R * math.tan(D - D0)
-        xs = [x + rng.normal(0, 1.0) for _ in range(3)]
-        if cn == 0:
-            xs[0] = 0.0
-        med.append(dict(c_nom=cn, c=cr, m_sal=ms, m_agua=ma, x=xs, T=21.0))
-    reg = {'r_mm': '1000', 'd_agua_graus': f'{math.degrees(D0):.2f}'}
+    for ms in (0, 10, 20, 30, 40, 50):
+        c = 100 * ms / (ms + ma)
+        x = R * math.tan(i2(n0 + k * c) - i2a)
+        med.append(dict(marca=str(ms), m_sal=float(ms), x=0.0 if ms == 0 else x + rng.normal(0, 1.0)))
+    reg = {'r_mm': '1000', 'pq_mm': f'{2 * L_PQ * math.sin(D0 / 2):.1f}', 'oa_mm': f'{OA:.0f}',
+           'd_mm': f'{OA * math.cos(i1):.1f}', 'm_agua_g': f'{ma:.0f}', 't_inicio_c': '21', 't_fim_c': '21'}
     return med, reg, k
 
 
 def main():
-    ap = argparse.ArgumentParser(description='Prisma de água salgada: dn/dc e Δn(5 %)')
+    ap = argparse.ArgumentParser(description='Prisma de água salgada (ângulo fixo): dn/dc e Δn(5 %%)')
     ap.add_argument('--pasta', default=PASTA, help='pasta com medicoes.csv e registo.txt')
     ap.add_argument('--teste', action='store_true', help='medições sintéticas (dn/dc = 1,8e-3 por %%)')
     ap.add_argument('--nao-mostrar', action='store_true')
@@ -218,16 +243,17 @@ def main():
         f = os.path.join(args.pasta, 'medicoes.csv')
         if not os.path.exists(f):
             raise SystemExit(f'Não existe {f} (ver README.txt).')
-        med = ler_medicoes(f)
-        P = analisar(med, C.ler_registo(os.path.join(args.pasta, 'registo.txt')))
+        P = analisar(ler_medicoes(f), C.ler_registo(os.path.join(args.pasta, 'registo.txt')))
         imprimir(P)
         figura(P, os.path.join(AQUI, 'prisma.png'))
+        g = math.degrees
         C.guardar_json(os.path.join(AQUI, 'resultados_prisma.json'), dict(
-            dn_dc=P['dn_dc'], u_dn_dc=P['u_dn_dc'], dn_dc_ref=P['dn_dc_ref'], b=P['b'],
-            c5=P['c5'], Dn5=P['Dn5'], u_Dn5=P['u_Dn5'], Dn5_direto=P['Dn5_direto'],
-            R_mm=P['R'], D_agua_graus=math.degrees(P['D0']), A_verif_graus=math.degrees(P['A_verif']),
-            T=P['T'], chi2nu=P['ajuste']['chi2nu'],
-            por_passagem={str(k): dict(dn_dc=a, u=u, b=b) for k, (a, u, b) in P['por_passagem'].items()}))
+            metodo='canto de 90° em ângulo fixo, sal acumulado', dn_dc=P['dn_dc'], u_dn_dc=P['u_dn_dc'],
+            u_dn_dc_ajuste=P['u_dn_dc_ajuste'], u_dn_dc_sistematicos=P['sis'], dn_dc_ref=P['dn_dc_ref'],
+            b=P['b'], c5=P['c5'], Dn5=P['Dn5'], u_Dn5=P['u_Dn5'], R_mm=P['G']['R'],
+            i1_graus=g(P['i1']), D_agua_graus=g(P['D0']), i2_agua_graus=g(P['i2a']),
+            n_agua_medido=P['n_med0'], A_verif_graus=g(P['A_calc']), A_usado_graus=g(P['A']),
+            T=float(P['G']['T']), chi2nu=P['ajuste']['chi2nu']))
         print('Resultados: resultados_prisma.json')
     if not args.nao_mostrar:
         plt.show()

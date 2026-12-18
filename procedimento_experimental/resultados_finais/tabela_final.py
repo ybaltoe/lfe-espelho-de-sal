@@ -75,9 +75,9 @@ def main():
     junta('Δn (calor)', 'área da bossa', calor and calor['Dn'], calor and calor['u_Dn'], calor and calor['Dn_ref'])
     if espc:
         junta('Δn (calor)', 'espelho', espc['Dn'], espc['u_Dn'], espc['Dn_ref'])
-    junta('dn/dc (sal)', 'prisma, desvio mínimo', pri and pri['dn_dc'], pri and pri['u_dn_dc'],
+    junta('dn/dc (sal)', 'prisma, ângulo fixo', pri and pri['dn_dc'], pri and pri['u_dn_dc'],
           pri and pri['dn_dc_ref'], -3)
-    junta('Δn (sal, 5 %)', 'prisma, desvio mínimo', pri and pri['Dn5'], pri and pri['u_Dn5'],
+    junta('Δn (sal, 5 %)', 'prisma, ângulo fixo', pri and pri['Dn5'], pri and pri['u_Dn5'],
           C.DN_DW_SAL * pri['c5'] if pri else C.DN_DW_SAL * 5)
     junta('Δn (sal)', 'área da bossa', sal and sal['Dn'], sal and sal['u_Dn'], sal and sal['Dn_ref'],
           ref_txt=None if not (sal and sal.get('u_Dn_ref')) else f"{sal['Dn_ref']:.5f} (prisma)")

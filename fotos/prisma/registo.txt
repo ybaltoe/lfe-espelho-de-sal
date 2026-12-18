@@ -1,14 +1,27 @@
-# Prisma de água salgada (experiência C, aula de 16/12): canto de 90° da cuvete, desvio mínimo.
+# Prisma de água salgada (experiência C, procedimento de 18/12): canto de 90° do frasco 10 × 10 × 16 cm
+# em ÂNGULO FIXO, sal acumulado na mesma água. Medidas repetidas: separar por ';' (o código faz a média).
 
-R_mm =             # do canto da cuvete ao ecrã (fita métrica, medir 2 vezes)
+m_agua_g =          # massa exata de água no frasco (≈ 500)
+u_balanca_g = 1     # balança só em gramas
+
+R_mm =              # da face de saída ao ecrã, com água pura (medir 2 vezes, ex.: 1002; 1004)
 u_R_mm = 2
-D_agua_graus =     # desvio mínimo com água pura, medido com o transferidor (≈ 51°)
-u_D_agua_graus = 1
-A_graus = 90       # ângulo do canto (o código verifica-o com n da água e o D_agua)
-u_A_graus = 1
-u_x_mm = 1         # leitura de cada marca no papel
 
-# Concentração real da solução de 5 % usada na experiência B (se for outra pesagem; senão usa a linha de 5 %)
+L_PQ_mm = 1000      # distância de P e de Q ao canto (fita métrica)
+PQ_mm =             # P no feixe sem frasco, Q no feixe que sai (deve dar ~856–868; medir 2 vezes)
+u_PQ_mm = 2
+
+OA_mm = 300         # na folha: O = cruzamento da face de entrada com o feixe; A no feixe a OA de O
+d_mm =              # distância perpendicular de A à face (deve dar ~78–103; medir 2 vezes)
+u_d_mm = 1
+
+u_A_graus = 1       # ângulo do canto (o código calcula-o; se fugir > 1° de 90°, usa a fórmula geral)
+u_x_mm = 1          # leitura de cada marca no papel
+
+T_inicio_C =
+T_fim_C =
+
+# Concentração da solução de 5 % usada na experiência B (para o Δn(5 %) que vai para o sal)
 # c_B_pct = 5.00
 
 notas =

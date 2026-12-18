@@ -21,8 +21,8 @@ fotos/
                              calor/png/ = conversão (converter_fotos.ps1) e horas.csv
   sal/<ensaio>/              igual, fotos de 5 em 5 min
   prisma/
-      medicoes.csv           7 concentrações × 3 passagens (x de cada marca), massas e T
-      registo.txt            R, D_água (transferidor), incertezas
+      medicoes.csv           sal acumulado (0–50 g em 500 g de água) e x de cada marca
+      registo.txt            água, R, PQ (D_água), OA e d (i₁), temperaturas, incertezas
   espelho_de_sal/            (substituído pelo prisma a 16/12)
       ensaios.csv            uma linha por subida/descida da rampa
       registo.txt            sal, temperatura, medidas da rampa
