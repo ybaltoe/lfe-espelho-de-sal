@@ -1,0 +1,23 @@
+# Lente de água (experiência C), versão com o laser fixo, ensaio de 19/12.
+# A marca "ref" (sem gobelé) não ficou registada: h é uma estimativa. As dimensões do gobelé são as do
+# planeamento (documento de 18/12). Z e a balança: valores confirmados pelo grupo a 23/12.
+
+h_mm = 25            # distância do feixe ao centro do gobelé, colocada a olho (estimativa do grupo)
+u_h_mm = 3
+Z_mm = 1000          # fita métrica
+u_Z_mm = 2
+diametro_ext_mm = 83 # gobelé de ~8 cm de diâmetro interior (planeado) + parede
+u_diametro_mm = 2
+parede_mm = 1.5      # típico de um gobelé (não medido)
+u_parede_mm = 0.5
+n_vidro = 1.47       # borossilicato
+u_n_vidro = 0.03
+
+T_C = 20             # temperatura da sala (não registada)
+u_T_C = 2
+
+u_s_mm = 1.4         # cada distância é entre duas marcas (±1 mm cada): √2 × 1 mm
+u_balanca_g = 0.1
+c_B_pct = 5
+
+notas = Distâncias medidas nas fotos do papel (WhatsApp 19/12 15:16), pela grelha de 1 mm (6,05 px/mm). Três séries: a = coluna da esquerda, b = coluna do meio (sem rótulos; a marca de 20 % é um X), c = coluna roxa.

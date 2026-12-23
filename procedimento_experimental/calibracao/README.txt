@@ -38,12 +38,6 @@ A FIGURA (calibracao_<montagem>.png): CONFIRMAR SEMPRE
   (d) os pontos nos picos da autocorrelação, a cada 1 mm. Se caírem nos de 5 ou 10 mm, pôr
       px_por_mm_ecra no registo (medir na foto quantos px tem 1 cm do papel, dividir por 10).
 
-PROBLEMAS
-  "Não encontrei as sombras do pente": o pente não corta a folha, ou as sombras estão desfocadas.
-     São precisas ≥ 3 sombras nítidas.
-  AVISO "sobre-exposto": o centro do traço está branco. Baixar a exposição (bloqueada) e repetir.
-  Outro objeto vermelho na foto: pôr recorte = x0; x1; y0; y1 no registo.
-
 INCERTEZAS QUE SAEM DAQUI
   u(m)/m: do ajuste das sombras (~0,1–0,5 %). Conta a DOBRAR em D (σ ∝ 1/m, D ∝ σ²).
   u(p)/p: da grelha. Só entra em Δn (a altura da bossa está em mm do ecrã).

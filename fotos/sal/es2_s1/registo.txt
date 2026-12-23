@@ -1,11 +1,11 @@
-# Ensaio de sal da aula de 16/12 (experiência B): 2,0 mL de 5 % em baixo, 1,5 mL de água pura em cima.
+# Ensaio de sal da aula de 16/12 (experiência B): 2,0 mL de 5 % em baixo, 2,0 mL de água pura em cima.
 # Nesta pasta: os frames do vídeo (t = 2, 5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 90, 105 e 120 min) e o tempos.csv.
 
 calibracao = es2_cuvete
 t0_video =                 # instante do VÍDEO (mm:ss) em que se disse "t zero"
 sal_g = 5.00               # massas da solução de 5 %, como a balança as mostrou
 agua_g = 95.00
-T =                        # °C, temperatura da sala junto à cuvete
+T = 19.5                   # °C, temperatura da sala junto à cuvete
 
 excluir =
 notas =

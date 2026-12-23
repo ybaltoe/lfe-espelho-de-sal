@@ -208,7 +208,7 @@ def analisar_ensaio(nome, fontes, cal, reg, tipo, com_reta=False, lim_fino=0.2, 
     uDn_L = Dn * cal['u_L'] / cal['L']
     uDn_esc = Dn * rel_esc
 
-    # Sal, segundo método (aula de 16/12): D pelo declive de 1/A² com o Δn medido no prisma (exp. C):
+    # Sal, segundo método (aula de 16/12): D pelo declive de 1/A² com o Δn medido na exp. C (lente de água):
     #   1/A² = 4πD·(t + t0)/(Z_ef·L·Δn)²   ->   D = declive·(Z_ef·L·Δn)²/(4π)
     D2 = None
     pr = dn_prisma(reg) if tipo == 'sal' else None
@@ -228,18 +228,19 @@ def analisar_ensaio(nome, fontes, cal, reg, tipo, com_reta=False, lim_fino=0.2, 
 
 
 def resultados_prisma():
-    """O que o prisma (experiência C) guardou, ou None se ainda não correu."""
-    f = os.path.join(C.PASTA_PE, 'prisma', 'resultados_prisma.json')
+    """Δn(c) medido na experiência C (lente de água, desde 18/12), ou None se ainda não correu.
+    O prisma (18/12) foi abandonado: os dados não eram fiáveis e não entram no sal."""
+    import json
+    f = os.path.join(C.PASTA_PE, 'lente', 'resultados_lente.json')
     if not os.path.exists(f):
         return None
-    import json
     with open(f, encoding='utf-8') as fh:
         return json.load(fh)
 
 
 def dn_prisma(reg):
-    """Δn entre as camadas do sal medido no prisma: (dn/dc)·c com a concentração deste ensaio
-    (sal_g, agua_g do registo); sem ela, o Δn(5 %) do prisma. None se o prisma ainda não correu."""
+    """Δn entre as camadas do sal medido na exp. C: (dn/dc)·c com a concentração deste ensaio
+    (sal_g, agua_g do registo); sem ela, o Δn(5 %) da exp. C. None se ainda não correu."""
     P = resultados_prisma()
     if P is None:
         return None
@@ -262,10 +263,10 @@ def referencias(tipo, reg):
     T = C.num(reg, 't', C.num(reg, 't_baixo', 22.0))
     texto = f'T = {T:.1f} °C' + (f', sal a {w:.2f} % (massa)' if w is not None else ', sem sal_g/agua_g')
     pr = dn_prisma(reg)
-    if pr is not None:            # o Δn de comparação passa a ser o medido no prisma
-        return dict(D=C.D_sal(T), Dn=pr[0], u_Dn_ref=pr[1], texto=texto + ', Δn do prisma')
+    if pr is not None:            # o Δn de comparação passa a ser o medido na exp. C
+        return dict(D=C.D_sal(T), Dn=pr[0], u_Dn_ref=pr[1], texto=texto + ', Δn da exp. C (lente)')
     return dict(D=C.D_sal(T), Dn=C.DN_DW_SAL * w if w is not None else None,
-                texto=texto + ', Δn de tabela (o prisma ainda não correu)')
+                texto=texto + ', Δn de tabela (a exp. C ainda não correu)')
 
 
 # ---------- Escrever ----------
@@ -293,11 +294,11 @@ def imprimir_ensaio(R, tipo):
           ('  (perdas de calor)' if tipo == 'calor' else '  (no sal devia ser ~0)'))
     if R.get('D2'):
         d2 = R['D2']
-        print(f"   {simb} pelo 1/A² com Δn do prisma ({d2['Dn']:.5f} ± {d2['u_Dn']:.5f}) = "
+        print(f"   {simb} pelo 1/A² com Δn da exp. C ({d2['Dn']:.5f} ± {d2['u_Dn']:.5f}) = "
               f"{d2['D']:.3e} ± {d2['u']:.1e} m²/s  (método independente; tem de concordar com o do σ²: "
               f"z = {C.z_score(R['D'], math.hypot(R['uD_aj'], R['uD_esc']), d2['D'], d2['u']):+.1f})")
     elif tipo == 'sal':
-        print('   (sem resultados do prisma: corre prisma/analisar_prisma.py para ter o D pelo 1/A²)')
+        print('   (sem resultados da exp. C: corre lente/analisar_lente.py para ter o D pelo 1/A²)')
 
 
 def figura_ensaio(R, tipo, nome_fig, mostrar_t='s'):
@@ -415,7 +416,7 @@ def combinar(ens, tipo, saida_json):
     print(f"Δn = {Dnm:.5f} ± {uDn_tot:.5f}")
     print(f"   ajuste/entre ensaios ± {uA_dn:.5f}; Z ± {uDn_Z:.5f}; L ± {uDn_L:.5f}; escalas ± {uDn_esc:.5f}")
     if Dn_ref is not None:
-        fonte = f'prisma {Dn_ref:.5f} ± {u_Dn_ref:.5f}' if u_Dn_ref else f'tabela ≈ {Dn_ref:.5f}'
+        fonte = f'exp. C {Dn_ref:.5f} ± {u_Dn_ref:.5f}' if u_Dn_ref else f'tabela ≈ {Dn_ref:.5f}'
         print(f"   {fonte}  ->  z = {C.z_score(Dnm, uDn_tot, Dn_ref, u_Dn_ref):+.1f}")
     D2m = uD2m = None
     d2 = [R['D2'] for R in ok if R.get('D2')]
@@ -423,7 +424,7 @@ def combinar(ens, tipo, saida_json):
         D2m, uD2m = C.media_ponderada([d['D'] for d in d2], [d['u'] for d in d2])
         if len(d2) > 1:
             uD2m = max(uD2m, float(np.std([d['D'] for d in d2], ddof=1) / math.sqrt(len(d2))))
-        print(f"{simb} pelo 1/A² (Δn do prisma) = {D2m:.3e} ± {uD2m:.1e} m²/s  ->  z = "
+        print(f"{simb} pelo 1/A² (Δn da exp. C) = {D2m:.3e} ± {uD2m:.1e} m²/s  ->  z = "
               f"{C.z_score(D2m, uD2m, D_ref):+.1f} com a tabela, "
               f"{C.z_score(D2m, uD2m, Dm, uD_tot):+.1f} com o método do σ²")
 

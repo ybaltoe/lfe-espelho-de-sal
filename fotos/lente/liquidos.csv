@@ -1,0 +1,8 @@
+# Lente de água: uma linha por solução (250 g cada, preparadas à parte). sal_g = 0 é a água pura
+# (calibração; obrigatória). Escrever as massas EXATAS lidas na balança.
+liquido;sal_g;agua_g
+0;0;250
+5;12.5;237.5
+10;25;225
+15;37.5;212.5
+20;50;200

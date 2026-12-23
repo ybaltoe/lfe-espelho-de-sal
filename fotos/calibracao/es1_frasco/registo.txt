@@ -7,9 +7,9 @@
 
 Z_mm = 1000        # do CENTRO do frasco ao ecrã
 z_referido = centro
-u_Z_mm = 5
+u_Z_mm = 2
 L_mm = 97          # largura interior do frasco na zona do feixe
-u_L_mm = 1
+u_L_mm = 0.5
 
 # Ampliação da folha (altura no ecrã / altura no frasco). Com a lente de +250 a 25 cm da vareta a folha
 # é ~paralela e M ≈ 1. Para medir: M = altura (vertical) do traço no ecrã / altura do traço num cartão

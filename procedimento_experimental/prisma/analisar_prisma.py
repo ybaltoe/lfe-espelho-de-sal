@@ -66,23 +66,49 @@ def ler_medicoes(caminho):
 
 
 def geometria(reg):
-    """Lê o registo: medidas da montagem e incertezas de entrada."""
-    falta = [k for k in ('R_mm', 'PQ_mm', 'OA_mm', 'd_mm', 'm_agua_g') if media(reg, k)[0] is None]
+    """Lê o registo: medidas da montagem e incertezas de entrada.
+
+    i₁: de OA e d (folha debaixo do frasco) ou, se não houver, de i1_graus (± u_i1_graus).
+    D_água: de PQ ou, se não houver, calculado com n(água) de tabela e i₁ (sem verificação do canto).
+    """
+    falta = [k for k in ('R_mm', 'm_agua_g') if media(reg, k)[0] is None]
+    tem_d = media(reg, 'd_mm')[0] is not None and media(reg, 'OA_mm')[0] is not None
+    if not tem_d and C.num(reg, 'i1_graus') is None:
+        falta.append('d_mm e OA_mm (ou i1_graus)')
     if falta:
         raise SystemExit('Faltam no registo.txt do prisma: ' + ', '.join(falta))
     R, sR = media(reg, 'R_mm')
-    PQ, sPQ = media(reg, 'PQ_mm')
-    OA, _ = media(reg, 'OA_mm')
-    d, sd = media(reg, 'd_mm')
-    G = dict(R=R, PQ=PQ, OA=OA, d=d, L_PQ=C.num(reg, 'l_pq_mm', 1000.0),
-             m_agua=media(reg, 'm_agua_g')[0],
-             u_R=max(C.num(reg, 'u_r_mm', 2.0), sR), u_PQ=max(C.num(reg, 'u_pq_mm', 2.0), sPQ),
-             u_d=max(C.num(reg, 'u_d_mm', 1.0), sd), u_x=C.num(reg, 'u_x_mm', 1.0),
+    G = dict(R=R, m_agua=media(reg, 'm_agua_g')[0], L_PQ=C.num(reg, 'l_pq_mm', 1000.0),
+             u_R=max(C.num(reg, 'u_r_mm', 2.0), sR), u_x=C.num(reg, 'u_x_mm', 1.0),
              u_m=C.num(reg, 'u_balanca_g', 1.0), u_A=math.radians(C.num(reg, 'u_a_graus', 1.0)))
     Ti, Tf = C.num(reg, 't_inicio_c'), C.num(reg, 't_fim_c')
     Ts = [t for t in (Ti, Tf) if t is not None]
     G['T'] = float(np.mean(Ts)) if Ts else 20.0
     G['dT'] = abs(Tf - Ti) if len(Ts) == 2 else 0.0
+    if tem_d:
+        OA, _ = media(reg, 'OA_mm')
+        d, sd = media(reg, 'd_mm')
+        G['i1'] = math.acos(d / OA)
+        G['u_i1'] = max(C.num(reg, 'u_d_mm', 1.0), sd) / (OA * math.sin(G['i1']))
+        G['i1_origem'] = f'd/OA = {d:.1f}/{OA:.0f} mm'
+    else:
+        G['i1'] = math.radians(C.num(reg, 'i1_graus'))
+        G['u_i1'] = math.radians(C.num(reg, 'u_i1_graus', 5.0))
+        G['i1_origem'] = 'estimado (i1_graus)'
+    PQ, sPQ = media(reg, 'PQ_mm')
+    if PQ is not None:
+        G['D0'] = 2 * math.asin(PQ / (2 * G['L_PQ']))
+        G['u_D0'] = max(C.num(reg, 'u_pq_mm', 2.0), sPQ) / (G['L_PQ'] * math.cos(G['D0'] / 2))
+        G['D0_origem'] = f'PQ = {PQ:.0f} mm'
+    else:
+        n0 = C.n_agua(G['T'])
+        s2 = n0 ** 2 - math.sin(G['i1']) ** 2
+        if s2 > 1:
+            raise SystemExit(f"Com i₁ = {math.degrees(G['i1']):.1f}° o feixe não sai pela face vizinha "
+                             f"(reflexão total): i₁ tem de ser > {math.degrees(math.asin(math.sqrt(n0**2-1))):.1f}°.")
+        G['D0'] = G['i1'] + math.asin(math.sqrt(s2)) - math.pi / 2
+        G['u_D0'] = 0.0      # o erro de i₁ já entra pelo i₁
+        G['D0_origem'] = 'calculado com n(água) de tabela (sem PQ: o canto não é verificado)'
     return G
 
 
@@ -102,8 +128,7 @@ def analisar(med, reg):
     c = 100 * m_sal / (m_sal + G['m_agua'])
     u_c = np.where(m_sal > 0, 100 * G["m_agua"] / (m_sal + G["m_agua"]) ** 2 * G["u_m"], 0.0)  # ±1 g no sal
 
-    i1 = math.acos(G['d'] / G['OA'])
-    D0 = 2 * math.asin(G['PQ'] / (2 * G['L_PQ']))
+    i1, D0 = G['i1'], G['D0']
     i2a = D0 + math.pi / 2 - i1
     n0_tab = C.n_agua(G['T'])
     A_calc = canto_calculado(i1, i2a, n0_tab)
@@ -132,9 +157,8 @@ def analisar(med, reg):
 
     def efeito(nome, v, u):
         return abs(declive(**{nome: v + u}) - declive(**{nome: v - u})) / 2
-    u_i1 = G['u_d'] / (G['OA'] * math.sin(i1))
-    u_D0 = G['u_PQ'] / (G['L_PQ'] * math.cos(D0 / 2))
-    sis = dict(i1=efeito('i1', i1, u_i1), D_agua=efeito('D0', D0, u_D0), R=efeito('R', G['R'], G['u_R']),
+    u_i1, u_D0 = G['u_i1'], G['u_D0']
+    sis = dict(i1=efeito('i1', i1, u_i1), D_agua=efeito('D0', D0, u_D0) if u_D0 > 0 else 0.0, R=efeito('R', G['R'], G['u_R']),
                A=efeito('A', A, G['u_A']),
                T=DN_DT * G['dT'] / c.max())      # deriva de n se T mudou entre o início e o fim
     u_k = math.sqrt(u_k_aj ** 2 + sum(v ** 2 for v in sis.values()))
@@ -152,9 +176,9 @@ def analisar(med, reg):
 
 def imprimir(P):
     G, g = P['G'], math.degrees
-    print(f"Água {G['m_agua']:.0f} g, R = {G['R']:.0f} mm, PQ = {G['PQ']:.0f} mm, OA = {G['OA']:.0f} mm, "
-          f"d = {G['d']:.1f} mm, T = {G['T']:.1f} °C (variou {G['dT']:.1f} °C)")
-    print(f"i₁ = {g(P['i1']):.2f}°, D_água = {g(P['D0']):.2f}°, i₂,água = {g(P['i2a']):.2f}°")
+    print(f"Água {G['m_agua']:.0f} g, R = {G['R']:.0f} mm, T = {G['T']:.1f} °C (variou {G['dT']:.1f} °C)")
+    print(f"i₁ = {g(P['i1']):.2f}° ± {g(G['u_i1']):.1f}° ({G['i1_origem']}); D_água = {g(P['D0']):.2f}° "
+          f"({G['D0_origem']}); i₂,água = {g(P['i2a']):.2f}°")
     print(f"n(água) medido = {P['n_med0']:.4f}  (tabela a {G['T']:.1f} °C: {P['n0_tab']:.4f})")
     ok = abs(g(P['A_calc']) - 90) <= 1
     print(f"Canto calculado A = {g(P['A_calc']):.2f}°  ->  " +
@@ -195,7 +219,8 @@ def figura(P, nome_fig):
     res = (P['dn'] - (P['dn_dc'] * P['c'] + P['b'])) / P['u_dn']
     ar.axhline(0, color='k', lw=1)
     ar.plot(P['c'], res, 'o', color=AZUL)
-    ar.set_ylim(-3, 3)
+    lim = max(3, 1.2 * np.nanmax(np.abs(res)))
+    ar.set_ylim(-lim, lim)
     ar.set_ylabel('resíduo (σ)')
     ar.set_xlabel('concentração c (% em massa)')
     ar.grid(alpha=.3)

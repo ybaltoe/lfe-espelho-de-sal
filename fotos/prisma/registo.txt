@@ -1,10 +1,10 @@
 # Prisma de água salgada (experiência C, procedimento de 18/12): canto de 90° do frasco 10 × 10 × 16 cm
 # em ÂNGULO FIXO, sal acumulado na mesma água. Medidas repetidas: separar por ';' (o código faz a média).
 
-m_agua_g =          # massa exata de água no frasco (≈ 500)
+m_agua_g = 500      # massa de água no frasco (procedimento; confirmar)
 u_balanca_g = 1     # balança só em gramas
 
-R_mm =              # da face de saída ao ecrã, com água pura (medir 2 vezes, ex.: 1002; 1004)
+R_mm = 1000         # da face de saída ao ecrã (18/12)
 u_R_mm = 2
 
 L_PQ_mm = 1000      # distância de P e de Q ao canto (fita métrica)
@@ -15,8 +15,12 @@ OA_mm = 300         # na folha: O = cruzamento da face de entrada com o feixe; A
 d_mm =              # distância perpendicular de A à face (deve dar ~78–103; medir 2 vezes)
 u_d_mm = 1
 
+# Sem OA/d: ângulo de entrada estimado (difícil de medir a 18/12). Sem PQ, o D_água sai de n(água) de tabela.
+i1_graus = 75
+u_i1_graus = 5
+
 u_A_graus = 1       # ângulo do canto (o código calcula-o; se fugir > 1° de 90°, usa a fórmula geral)
-u_x_mm = 1          # leitura de cada marca no papel
+u_x_mm = 1.5        # centro do ponto (risca de ~2 cm) medido nas fotos pela grelha
 
 T_inicio_C =
 T_fim_C =
@@ -24,4 +28,4 @@ T_fim_C =
 # Concentração da solução de 5 % usada na experiência B (para o Δn(5 %) que vai para o sal)
 # c_B_pct = 5.00
 
-notas =
+notas = 1.ª medição 18/12 (12:30–12:46). x medido nas fotos IMG_6998/6999/7002/7003 (centro da risca, em relação à marca de 0 g, pela grelha do papel); IMG_7001 tremida. Sem fotos de 20 e 40 g. Ponto alongado (mistura incompleta) e possível movimento do laser entre 30 e 50 g (o ponto fraco andou o mesmo).

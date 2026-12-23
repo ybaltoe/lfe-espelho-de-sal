@@ -1,10 +1,11 @@
 # Prisma de água salgada (procedimento de 18/12). Uma linha por marca no ecrã.
 # sal_total_g = sal já no frasco (50 − leitura da balança com o copo); x_mm = distância da marca à
-# marca "0", centro a centro, com a régua. Células vazias = não medido.
+# marca "0", centro a centro. Células vazias = não medido.
+# 1.ª medição (18/12): x = centro do ponto em cada foto, medido pela grelha (IMG_6998, 6999, 7002, 7003).
 marca;sal_total_g;x_mm
 0;0;0
-10;10;
+10;10;2.8
 20;20;
-30;30;
+30;30;7.5
 40;40;
-50;50;
+50;50;31.7

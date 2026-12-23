@@ -9,6 +9,6 @@
 - `ajuste_kappa.py` mede o desvio δ em cada foto da medição 2 e ajusta δ(t) (equação 10, com κ, t₀ e d livres). Gera `calor_medicao2_ajuste.png`, `calor_medicao1_tracos.png` e `resultados_calor_fotos.json`, que a tabela final usa.
 - `analisar_calor.py` é o método planeado para câmara fixa (largura da bossa, σ² contra t). Não se aplica aos dados de 9/12 e fica para o teste com fotos sintéticas (`--teste`).
 
-**Resultado:** κ = (1,5 ± 0,8) × 10⁻⁷ m²/s (medição 2), compatível com a tabela (1,43 × 10⁻⁷). A medição 1 dá só a ordem de grandeza (0,5–1,2 × 10⁻⁷).
+**Resultado:** κ = (1,5 ± 0,9) × 10⁻⁷ m²/s (medição 2), compatível com a tabela (1,43 × 10⁻⁷). A medição 1 dá só a ordem de grandeza (0,5–1,2 × 10⁻⁷).
 
 Detalhes em `README.txt`.

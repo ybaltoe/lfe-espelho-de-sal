@@ -29,7 +29,7 @@ MÉTODO (grelha.py + ajuste_kappa.py)
   4. Ajuste da equação (10), com κ, t0 e d livres (d = distância do laser à fronteira):
         δ(t) = Z·L·Δn / √(4πκ(t + t0)) · exp(−d² / 4κ(t + t0))
      Δn = 4,6 × 10⁻³ da tabela (n a 18 °C − n a 53 °C), não medido; ±10 % pelo arrefecimento.
-     ATENÇÃO: usa as temperaturas registadas na medição 1; confirmar as da medição 2.
+     Temperaturas iguais nas duas medições (18 e 53 °C), confirmadas pelo grupo a 23/12.
      u(κ) = ajuste ⊕ reajustes com Δn, Z e L deslocados de 1σ.
   5. Excluída a foto t5_medicao2: δ volta a subir (7,9 -> 9,7 mm), o que a difusão não permite.
   6. Caso-limite d = 0 (equação 6b) calculado só para comparação.
@@ -38,7 +38,7 @@ MÉTODO (grelha.py + ajuste_kappa.py)
      máximo |dδ/dy| = g" dá κ ≈ 0,5–1,2 × 10⁻⁷ m²/s (g = 1 a 0,5): só ordem de grandeza.
 
 RESULTADOS (18/12)
-  Medição 2: κ = (1,5 ± 0,8) × 10⁻⁷ m²/s, d = 9 ± 1 mm, t0 = 4 ± 7 min, χ²/ν = 0,7/2,
+  Medição 2: κ = (1,5 ± 0,9) × 10⁻⁷ m²/s, d = 9 ± 1 mm, t0 = 4 ± 7 min, χ²/ν = 0,7/2,
              z = 0,0 face à tabela (1,43 × 10⁻⁷). Com d = 0: κ = (1,1 ± 0,4) × 10⁻⁷.
   Medição 1: linha completa a t_c = 17,6 ± 1,5 min; κ ≈ 0,5–1,2 × 10⁻⁷ m²/s.
   Limitações: Δn tabelado (κ ∝ Δn²); só se vê o flanco da bossa (σ e Δn não se medem

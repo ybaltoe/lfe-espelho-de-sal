@@ -4,7 +4,8 @@ Junta o que os outros scripts guardaram:
   ../calor/resultados_calor.json                  κ e Δn do calor (área)
   ../calor/resultados_calor_fotos.json            κ do calor pelas fotos de 9/12 (ajuste_kappa.py)
   ../sal/resultados_sal.json                      D e Δn do sal (área)
-  ../prisma/resultados_prisma.json                dn/dc e Δn(5 %) do prisma de água salgada
+  ../sal/resultados_limite_D.json                 limite superior de D pela linha partida (limite_D.py)
+  ../lente/resultados_lente.json                  dn/dc e Δn(5 %) pela lente de água (exp. C desde 18/12)
   ../espelho_de_sal/resultados_espelho_*.json     Δn pelo espelho (substituído pelo prisma a 16/12;
                                                   só entra na tabela se existir)
 e escreve a tabela no terminal, em tabela_resultados.md e em tabela_resultados.tex.
@@ -45,7 +46,8 @@ def fmt(v, u, exp=None):
 def main():
     calor, sal = ler('calor/resultados_calor.json'), ler('sal/resultados_sal.json')
     esp, espc = ler('espelho_de_sal/resultados_espelho_de_sal.json'), ler('espelho_de_sal/resultados_espelho_calor.json')
-    pri = ler('prisma/resultados_prisma.json')
+    pri = ler('lente/resultados_lente.json')          # exp. C: lente de água (substituiu o prisma a 18/12)
+    met_c = 'lente de água (gobelé)'
 
     linhas = []   # grandeza, método, valor, referência, z
 
@@ -63,8 +65,12 @@ def main():
         junta('κ (calor)', 'desvio da linha, d livre (fotos)', calf['kappa'], calf['u_kappa'], calf['kappa_ref'], -7)
 
     junta('D (sal)', 'largura da bossa', sal and sal['D'], sal and sal['u_D'], sal and sal['D_ref'], -9)
-    junta('D (sal)', '1/δ² com Δn do prisma', sal and sal.get('D_metodo2'), sal and sal.get('u_D_metodo2'),
+    junta('D (sal)', '1/δ² com Δn da exp. C', sal and sal.get('D_metodo2'), sal and sal.get('u_D_metodo2'),
           sal and sal['D_ref'], -9)
+    lim = ler('sal/resultados_limite_D.json')
+    if lim:
+        linhas.append(('D (sal)', 'limite superior (linha partida)', '< ' + fmt(lim['D_lim'], lim['u_D_lim'], -9),
+                       f"{lim['D_esperado'] * 1e9:.2f} × 10^-9", ''))
     kc = calor or (calf and dict(D=calf['kappa'], u_D=calf['u_kappa'], D_ref=calf['kappa_ref']))
     if kc and sal:
         r = kc['D'] / sal['D']
@@ -75,12 +81,12 @@ def main():
     junta('Δn (calor)', 'área da bossa', calor and calor['Dn'], calor and calor['u_Dn'], calor and calor['Dn_ref'])
     if espc:
         junta('Δn (calor)', 'espelho', espc['Dn'], espc['u_Dn'], espc['Dn_ref'])
-    junta('dn/dc (sal)', 'prisma, ângulo fixo', pri and pri['dn_dc'], pri and pri['u_dn_dc'],
+    junta('dn/dc (sal)', met_c, pri and pri['dn_dc'], pri and pri['u_dn_dc'],
           pri and pri['dn_dc_ref'], -3)
-    junta('Δn (sal, 5 %)', 'prisma, ângulo fixo', pri and pri['Dn5'], pri and pri['u_Dn5'],
+    junta('Δn (sal, 5 %)', met_c, pri and pri['Dn5'], pri and pri['u_Dn5'],
           C.DN_DW_SAL * pri['c5'] if pri else C.DN_DW_SAL * 5)
     junta('Δn (sal)', 'área da bossa', sal and sal['Dn'], sal and sal['u_Dn'], sal and sal['Dn_ref'],
-          ref_txt=None if not (sal and sal.get('u_Dn_ref')) else f"{sal['Dn_ref']:.5f} (prisma)")
+          ref_txt=None if not (sal and sal.get('u_Dn_ref')) else f"{sal['Dn_ref']:.5f} (exp. C)")
     if esp:
         junta('Δn (sal)', 'espelho de sal', esp['Dn'], esp['u_Dn'], esp['Dn_ref'])
 
@@ -93,7 +99,7 @@ def main():
 
     if sal and pri:
         z = C.z_score(sal['Dn'], sal['u_Dn'], pri['Dn5'], pri['u_Dn5'])
-        print(f"\nOs dois Δn do sal concordam? área {sal['Dn']:.5f} ± {sal['u_Dn']:.5f} vs prisma "
+        print(f"\nOs dois Δn do sal concordam? área {sal['Dn']:.5f} ± {sal['u_Dn']:.5f} vs exp. C "
               f"{pri['Dn5']:.5f} ± {pri['u_Dn5']:.5f}  ->  z = {z:+.1f}  "
               f"({'compatíveis' if abs(z) < 2 else 'NÃO compatíveis: discutir no relatório'})")
     if sal and esp:
@@ -121,8 +127,10 @@ def main():
               f"{100 * s['Dn'] / calf['kappa']:.0f} %, Z {100 * s['Z'] / calf['kappa']:.1f} %, L "
               f"{100 * s['L'] / calf['kappa']:.1f} %  ->  total {100 * calf['u_kappa'] / calf['kappa']:.0f} %")
     if pri:
-        print(f"  dn/dc (prisma): total {100 * pri['u_dn_dc'] / pri['dn_dc']:.1f} %  "
-              f"(ajuste, D_água, ângulo do canto e R; ver prisma/analisar_prisma.py)")
+        s = pri.get('u_dn_dc_sistematicos', {})
+        print(f"  dn/dc ({met_c}): ajuste {100 * pri['u_dn_dc_ajuste'] / pri['dn_dc']:.1f} %, " +
+              ', '.join(f'{k} {100 * v / pri["dn_dc"]:.1f} %' for k, v in s.items()) +
+              f"  ->  total {100 * pri['u_dn_dc'] / pri['dn_dc']:.1f} %")
     if esp:
         print(f"  Δn (espelho): θ entre ensaios ± {math.degrees(esp['u_A']):.2f}°, rampa ± {math.degrees(esp['u_B']):.2f}°, "
               f"placa/base ± {math.degrees(esp['u_geo']):.3f}°  ->  Δn ± {100 * esp['u_Dn'] / esp['Dn']:.1f} %")

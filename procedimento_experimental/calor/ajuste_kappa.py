@@ -11,6 +11,7 @@ Uso:   python ajuste_kappa.py
 Gera:  calor_medicao2_ajuste.png, calor_medicao1_tracos.png, resultados_calor_fotos.json
 """
 import os
+import sys
 import json
 import numpy as np
 import matplotlib
@@ -21,6 +22,9 @@ from scipy.ndimage import uniform_filter1d
 
 import grelha
 
+if hasattr(sys.stdout, 'reconfigure'):      # consola do Windows: aceitar Δ, κ, σ
+    sys.stdout.reconfigure(encoding='utf-8')
+
 AQUI = os.path.dirname(os.path.abspath(__file__))
 FOTOS = os.path.join(AQUI, '..', '..', 'fotos', 'calor')
 PNG = os.path.join(FOTOS, 'png')
@@ -30,8 +34,8 @@ REFERENCIA = os.path.join(FOTOS, 'referencia_mistura_IMG_6892.jpeg')
 REF_GRELHA = dict(pmin=35, pmax=70, mm_por_periodo=5)
 
 # Montagem (registo es1_frasco): Z medido do centro do frasco
-Z, U_Z = 1000 - 97 / 2 + 97 / (2 * 1.333), 5.0      # Z_ef (mm)
-L, U_L = 97.0, 1.0                                  # mm
+Z, U_Z = 1000 - 97 / 2 + 97 / (2 * 1.333), 2.0      # Z_ef (mm)
+L, U_L = 97.0, 0.5                                  # mm
 DN, U_DN = 4.6e-3, 0.46e-3                          # n(18 °C) − n(53 °C), tabela; ±10 % (arrefecimento)
 K_TAB = 1.43e-7                                     # m²/s, água a ~20–35 °C
 
@@ -133,16 +137,16 @@ def medicao2(H, ref):
     if (~usa).any():
         ax.errorbar(tm[~usa], d[~usa], yerr=u[~usa], fmt='s', mfc='white', color='tab:gray', capsize=3,
                     label='excluído')
-    ax.plot(tt, modelo(tt * 60, *p), 'k-', lw=1.5, label='modelo (10), d livre')
-    ax.plot(tt, modelo(tt * 60, *p0, 0), 'k--', lw=1, alpha=.6, label='caso-limite d = 0 (6b)')
+    ax.plot(tt, modelo(tt * 60, *p), 'k-', lw=1.5, label='modelo, Eq. (6), d livre')
+    ax.plot(tt, modelo(tt * 60, *p0, 0), 'k--', lw=1, alpha=.6, label='caso-limite d = 0, Eq. (7)')
     ax.set_ylabel('desvio δ (mm)')
     ax.set_ylim(4, 15)
     ax.grid(alpha=.3)
     ax.legend(fontsize=8, loc='upper right', frameon=False)
     txt = (f'κ = ({p[0]:.1f} ± {uk:.1f})×10⁻⁷ m²/s\n'
-           f'd = {p[2]:.0f} ± {up[2]:.0f} mm,  t₀ = {p[1]/60:.0f} ± {up[1]/60:.0f} min\n'
+           f'd = {p[2]:.1f} ± {up[2]:.1f} mm,  t₀ = {p[1]/60:.0f} ± {up[1]/60:.0f} min\n'
            f'χ²/ν = {chi2:.1f}/{nu} = {chi2/nu:.2f}\n'
-           f'tabela 1.43×10⁻⁷:  z = {z:.1f}').replace('.', ',')
+           f'tabela 1.43×10⁻⁷:  z = {z:.2f}').replace('.', ',')
     ax.text(0.03, 0.04, txt, transform=ax.transAxes, fontsize=9, va='bottom',
             bbox=dict(boxstyle='round', fc='white', ec='0.7'))
     r = (d - modelo(t, *p)) / u
